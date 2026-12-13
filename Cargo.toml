@@ -14,8 +14,8 @@ version = "0.0.0"
 edition = "2024"
 # Cranelift 0.138 requires Rust 1.97.
 rust-version = "1.97"
-# No license is declared until the maintainer chooses one
-# (docs/decisions/0009-licensing.md). Nothing is published to crates.io.
+license = "MIT OR Apache-2.0"
+# Nothing is published to crates.io yet.
 publish = false
 authors = ["Robert Vind-Gardoș"]
 

@@ -10,7 +10,7 @@ a deterministic compiler.
 > (integers, floats, booleans, fixed-size arrays, functions, loops) and
 > changes without notice. The project was developed under the working name
 > AXON and renamed because that name is taken by other languages
-> ([decision](docs/decisions/0010-name.md)). No license has been chosen yet.
+> ([decision](docs/decisions/0010-name.md)).
 
 ```
 fn gcd(a:u64,b:u64)->u64{var x=a;var y=b;while y!=0{let t=x%y;x=y;y=t;}x}
@@ -98,5 +98,19 @@ performance claims are made.
 
 ## License
 
-Not yet chosen. The proposal (MIT OR Apache-2.0) and its implications are in
-[docs/decisions/0009-licensing.md](docs/decisions/0009-licensing.md).
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](LICENSE-MIT))
+
+at your option.
+
+The license covers the compiler and this repository. It places no
+conditions on programs you compile with Tamp: the runtime support in a
+compiled executable is code the compiler generates, not a copy of library
+source from this repository.
+
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms or
+conditions.

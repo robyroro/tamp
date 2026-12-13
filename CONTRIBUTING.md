@@ -36,5 +36,8 @@ run more or different random programs.
 
 ## License
 
-No license has been chosen yet (docs/decisions/0009-licensing.md). Until
-one is, contributions cannot be accepted.
+Tamp is licensed under MIT OR Apache-2.0 (LICENSE-MIT, LICENSE-APACHE).
+Unless you explicitly state otherwise, any contribution intentionally
+submitted for inclusion in the work by you, as defined in the Apache-2.0
+license, shall be dual licensed as above, without any additional terms or
+conditions.

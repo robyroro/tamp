@@ -11,3 +11,4 @@ First implementation:
 - `tamp` CLI: `check`, `fmt`, `emit-ir`, `build`, `run`, `interp`; human and
   JSON Lines diagnostics.
 - Tokenization study 0 on two tokenizer families.
+- Licensed under MIT OR Apache-2.0.

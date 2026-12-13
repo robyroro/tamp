@@ -4,6 +4,7 @@ description = "Native code generation for Tamp IR via Cranelift, and system link
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 authors.workspace = true
 

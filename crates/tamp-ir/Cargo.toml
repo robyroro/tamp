@@ -4,6 +4,7 @@ description = "Tamp intermediate representation: lowering, verification, text fo
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 authors.workspace = true
 

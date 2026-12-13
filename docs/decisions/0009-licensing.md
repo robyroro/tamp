@@ -1,10 +1,8 @@
 # 0009: License: MIT OR Apache-2.0
 
-Status: **proposed, pending the maintainer's decision.** No license has been
-applied: the repository has no LICENSE files and the manifests declare no
-license.
+Status: accepted (2026-12-13, by the maintainer).
 
-## Recommendation
+## Decision
 
 Dual license under MIT OR Apache-2.0, the convention of the Rust ecosystem.
 
@@ -17,19 +15,22 @@ Dual license under MIT OR Apache-2.0, the convention of the Rust ecosystem.
   patent-retaliation clause, and requires stating significant changes. It
   is not compatible with GPLv2-only code.
 - **Dual licensing** lets each user choose; contributions are accepted under
-  both (the usual "inbound = outbound" rule, stated in CONTRIBUTING.md once
-  adopted).
+  both (the usual "inbound = outbound" rule, stated in CONTRIBUTING.md).
 - Programs compiled by Tamp are not affected by the compiler's license in
   either case: the generated runtime is emitted code, not copied library
-  source. This should be stated explicitly in the README once a license is
-  chosen.
+  source. The README states this.
 - Alternatives: MIT alone (simplest, no patent grant); Apache-2.0 alone
   (patent grant, not GPLv2-compatible); a copyleft license such as
   MPL-2.0 or GPL-3.0 (requires sharing modifications; less common for
   compilers in this ecosystem).
 
-## To apply
+## Applied as
 
-Add `LICENSE-MIT` and `LICENSE-APACHE` naming the copyright holder, set
-`license = "MIT OR Apache-2.0"` in the workspace manifest, and update the
-README.
+- `LICENSE-MIT`, with the copyright line `Copyright (c) 2026 Robert
+  Vind-Gardoș`, and `LICENSE-APACHE`, the license terms without the
+  optional "how to apply" appendix.
+- `license = "MIT OR Apache-2.0"` in the workspace manifest, inherited by
+  every crate.
+- Third-party material is not relicensed: the tokenizer vocabularies used by
+  the research scripts are reconstructed from model files under their own
+  licenses and are not committed (`.gitignore`).
