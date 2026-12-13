@@ -1,0 +1,2 @@
+fn sieve()->i64{var c=[false;65536];var n=0;for i in 2..65536{if !c[i]{n=n+1;var j=i*i;while j<65536{c[j]=true;j=j+i;}}}n}
+fn main(){var t=0;for r in 0..3000{t=t+sieve();}print(t);}

@@ -1,0 +1,2 @@
+fn steps(n:i64)->i64{var x=n;var s=0;while x!=1{if x%2==0{x=x/2;}else{x=(3*%x)+%1;}s=s+%1;}s}
+fn main(){var best=0;var arg=0;for n in 1..2000000{let s=steps(n);if s>best{best=s;arg=n;}}print(arg);print(best);}
