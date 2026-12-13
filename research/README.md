@@ -1,0 +1,48 @@
+# Research
+
+This directory holds the questions the project is trying to answer, how they
+are measured, and the data. It is not a paper: results here are working
+notes with their limitations stated, and nothing is claimed beyond what the
+data shows.
+
+## Questions
+
+1. **Token cost.** Does a syntax designed for compactness reduce the tokens a
+   model must read and write for the same program, across tokenizer
+   families? (Study 0: [tokenization](tokenization/README.md).)
+2. **Generation accuracy.** Do models write correct AXON more or less often
+   than equivalent Rust, C or Python, given the same instructions? Do the
+   grouping rules (no implicit precedence) reduce or increase errors?
+3. **Repair loops.** Do machine-readable diagnostics with alternative
+   suggestions reduce the number of compile-fix iterations a model needs?
+4. **Cost of checking.** What do always-on overflow and bounds checks cost
+   in native code, measured against the same programs compiled with
+   wrapping arithmetic?
+
+## Hypotheses (not yet tested unless marked)
+
+- H1: Compact keyword-and-infix syntax costs fewer tokens than Rust for the
+  same programs. *Supported on one corpus with two tokenizer families
+  (study 0); not yet tested on others.*
+- H2: Layout (whitespace) is a larger share of token cost than keyword
+  choice. *Supported in study 0.*
+- H3: Requiring explicit grouping does not reduce first-attempt correctness
+  of model-written code. *Untested.*
+- H4: JSON diagnostics with edit suggestions reduce repair iterations
+  compared with human-format diagnostics. *Untested.*
+
+## Method requirements
+
+- Real tokenizers, run locally, with the reconstruction method and its
+  validation status recorded. No estimates from character counts.
+- Corpora checked in, with how they were produced.
+- Every number in a results file is produced by a script in this directory.
+  No hand-entered or estimated results.
+- Threats to validity written next to results.
+- Benchmarks of generated code are run only with a stated machine, compiler
+  version and command line, and reported with variance; there are none yet.
+
+## Other notes
+
+- [naming-and-prior-art.md](naming-and-prior-art.md): name conflicts and
+  related projects found before choosing a public name.

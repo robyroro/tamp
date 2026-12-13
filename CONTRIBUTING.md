@@ -1,0 +1,40 @@
+# Contributing
+
+AXON is at an early stage and the language may change in any way before
+0.1.0. Issues that report bugs, unclear specification text or measurement
+problems are the most useful contributions right now.
+
+## Building and testing
+
+Requirements: Rust 1.97 or later; on Windows, the Visual Studio Build Tools
+with the C++ workload; elsewhere, a C compiler driver as `cc` (used only to
+link).
+
+```
+cargo build
+cargo test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+`AXON_DIFF_CASES=<n>` and `AXON_DIFF_SEED=<n>` make the differential test
+run more or different random programs.
+
+## Changes
+
+- Language changes start with the specification: update SPECIFICATION.md in
+  the same change as the implementation, and add a decision record in
+  docs/decisions for anything with alternatives worth recording.
+- Every new diagnostic gets a code in `axon-diagnostics/src/codes.rs` and a
+  row in docs/specification/diagnostics.md (a test enforces this), and a
+  program in tests/programs/reject.
+- Every new runtime behaviour gets a program in tests/programs/run with its
+  expected output, so it is checked in both engines.
+- Measurements in research/ must be reproducible from the scripts there.
+  Do not add numbers that a script did not produce.
+- Keep commits focused, with messages that explain why.
+
+## License
+
+No license has been chosen yet (docs/decisions/0009-licensing.md). Until
+one is, contributions cannot be accepted.
