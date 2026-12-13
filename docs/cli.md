@@ -18,7 +18,7 @@ tamp --version
 |---|---|
 | `--diagnostics=human` | readable diagnostics on stderr (default) |
 | `--diagnostics=json` | JSON Lines on stderr, see [specification/diagnostics.md](specification/diagnostics.md) |
-| `-O0` | disable Cranelift optimizations (`build`, `run`) |
+| `-O0` | disable inlining and Cranelift optimizations (`build`, `run`; also `emit-ir` and `interp`, which then show and run the IR without inlining) |
 | `--drop-comments` | let `fmt` format a file that has comments, dropping them |
 
 ## Exit codes

@@ -38,3 +38,5 @@ First implementation:
   (599 of 800 failed to compile) but counted the same error from both
   engines as agreement; every differential test now requires each program
   to run to its end or to a trap.
+- Small functions that make no calls are inlined at the default
+  optimization level (decision 0013).

@@ -7,6 +7,7 @@
 //! * [`interp`]: reference interpreter defining observable behaviour.
 
 pub mod float;
+pub mod inline;
 pub mod interp;
 pub mod ir;
 pub mod lower;

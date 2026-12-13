@@ -18,3 +18,4 @@ superseded; a changed decision gets a new record.
 | [0010](0010-name.md) | Name the language Tamp | accepted |
 | [0011](0011-float-output-format.md) | Float output format | accepted |
 | [0012](0012-range-analysis.md) | Removing run-time checks proven unnecessary | accepted |
+| [0013](0013-inlining.md) | Inlining small leaf functions | accepted |

@@ -307,8 +307,9 @@ call to `main`, the caller checks that the callee's frame fits in what is
 left of the budget, using a conservative estimate of the frame size (its
 arrays, 16 bytes per scalar local and temporary, and 4 KiB). If it does
 not, the program traps with `stack_overflow`. How deep a recursion can go
-therefore depends on frame sizes and the optimization level, but running
-out of stack is always this trap, never a crash: for example, a recursive
+therefore depends on frame sizes and the optimization level (which also
+decides whether small functions are inlined), but running out of stack is
+always this trap, never a crash: for example, a recursive
 function with one integer parameter reaches a depth of about 65,000 with
 optimizations and 87,000 without (measured on x86-64 Windows).
 
