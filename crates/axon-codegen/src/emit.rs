@@ -155,11 +155,26 @@ impl Cx<'_, '_> {
                 LocalType::Array(t, n) => {
                     let size = t.bytes() * n;
                     let align = t.bytes().trailing_zeros() as u8;
-                    Storage::Slot(self.b.create_sized_stack_slot(StackSlotData::new(
+                    let slot = self.b.create_sized_stack_slot(StackSlotData::new(
                         StackSlotKind::ExplicitSlot,
                         size,
                         align,
-                    )))
+                    ));
+                    // IR locals start zeroed (as in the interpreter). Lowering
+                    // writes arrays before reading them, but the verifier does
+                    // not prove that, so stack memory is never left
+                    // uninitialized.
+                    let addr = self.b.ins().stack_addr(self.ptr, slot, 0);
+                    let cfg = self.obj.target_config();
+                    self.b.emit_small_memset(
+                        cfg,
+                        addr,
+                        0,
+                        u64::from(size),
+                        t.bytes() as u8,
+                        MemFlagsData::trusted(),
+                    );
+                    Storage::Slot(slot)
                 }
             };
             self.storage.push(s);
