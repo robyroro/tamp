@@ -84,7 +84,7 @@ pub fn compile_object(m: &Module, opt: OptLevel) -> Result<Vec<u8>, CodegenError
         .map_err(backend)?;
     let mut obj = ObjectModule::new(builder);
 
-    let rt = runtime::Runtime::declare(&mut obj)?;
+    let rt = runtime::Runtime::declare(&mut obj, prints_floats(m))?;
     let funcs = emit::declare_functions(&mut obj, m)?;
     let frames: Vec<u64> = m.funcs.iter().map(emit::frame_estimate).collect();
     for (i, f) in m.funcs.iter().enumerate() {
@@ -93,4 +93,49 @@ pub fn compile_object(m: &Module, opt: OptLevel) -> Result<Vec<u8>, CodegenError
     rt.define(&mut obj, m, &funcs, &frames)?;
     let product = obj.finish();
     product.emit().map_err(backend)
+}
+
+/// Whether any function prints a float. The float printer and its tables
+/// (about 11 KB) are only put in executables that need them.
+fn prints_floats(m: &Module) -> bool {
+    m.funcs.iter().any(|f| {
+        f.blocks.iter().flat_map(|b| &b.insts).any(|i| match i {
+            tamp_ir::ir::Inst::Print { value } => f.temp_type(*value).is_float(),
+            _ => false,
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn object(src: &str) -> Vec<u8> {
+        let (p, d) = tamp_syntax::parse_source(src);
+        assert!(d.is_empty(), "{d:#?}");
+        let (h, d) = tamp_sema::check_program(&p, tamp_sema::Options { require_main: true });
+        assert!(d.is_empty(), "{d:#?}");
+        compile_object(&tamp_ir::lower_program(&h), OptLevel::Speed).expect("compiles")
+    }
+
+    fn has_symbol(obj: &[u8], name: &str) -> bool {
+        obj.windows(name.len()).any(|w| w == name.as_bytes())
+    }
+
+    #[test]
+    fn float_printer_only_when_a_float_is_printed() {
+        let ints = object("fn main(){let x=1.5;print(i64(x));}");
+        let floats = object("fn main(){let x:f32=1.5;print(x);}");
+        for name in ["__tamp_rt_print_float", "__tamp_rt_pow5_inv"] {
+            assert!(!has_symbol(&ints, name), "{name} in an integer-only program");
+            assert!(has_symbol(&floats, name), "{name} missing");
+        }
+        // The tables alone are 10,688 bytes.
+        assert!(
+            floats.len() > ints.len() + 10_688,
+            "{} vs {}",
+            floats.len(),
+            ints.len()
+        );
+    }
 }

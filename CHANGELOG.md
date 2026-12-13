@@ -22,3 +22,5 @@ First implementation:
 - Range analysis removes overflow checks on `+ - *` that cannot fail
   (benchmark 0: `sumsq` 17% faster). The interpreter still checks them
   and reports `TAMP-E9903` if a proof is wrong.
+- The float printer and its tables are included only in executables that
+  print a float.

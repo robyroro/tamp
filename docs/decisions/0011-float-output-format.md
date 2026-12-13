@@ -49,7 +49,9 @@ generated runtime, with 128-bit tables built at compile time.
 ## Consequences
 
 - The native runtime grows by the float printer and its tables: 668
-  entries of 16 bytes (10,688 bytes) in every executable.
+  entries of 16 bytes (10,688 bytes). They are included only in
+  executables that print a float (13,824 bytes smaller otherwise on
+  Windows x64, measured on benchmark 0's `fib`).
 - Verification: a Rust model of exactly the generated algorithm is
   compared with Rust's formatter on every positive finite `f32`, on 2
   million random `f64` bit patterns, on every power of two and every power

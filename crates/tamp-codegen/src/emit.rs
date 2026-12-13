@@ -495,9 +495,13 @@ impl Cx<'_, '_> {
                         self.b.ins().uextend(types::I64, b32)
                     };
                     let is_f64 = self.b.ins().iconst(types::I8, i64::from(t == Type::F64));
-                    let fref = self
-                        .obj
-                        .declare_func_in_func(self.rt.float.print_float, self.b.func);
+                    let print_float = self
+                        .rt
+                        .float
+                        .as_ref()
+                        .expect("declared for modules that print floats")
+                        .print_float;
+                    let fref = self.obj.declare_func_in_func(print_float, self.b.func);
                     self.b.ins().call(fref, &[bits, is_f64]);
                 } else {
                     let wide = self.extend_to_i64(x, t);

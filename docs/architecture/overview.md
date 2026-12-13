@@ -77,7 +77,8 @@ written in Cranelift IR in the same object: integer, boolean and float
 printing, a write-all loop, trap stubs, and the C `main` symbol. Float
 printing computes the shortest digits with Ryu over 128-bit tables that the
 compiler builds and stores in the object
-(docs/decisions/0011-float-output-format.md). The object imports
+(docs/decisions/0011-float-output-format.md); the float printer and its
+tables are emitted only if the program prints a float. The object imports
 `write` (`_write` on Windows), `exit`, `memcpy`, `memset` and, on Windows,
 `_setmode`, and is linked against the platform C runtime.
 

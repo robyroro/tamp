@@ -37,7 +37,8 @@ pub(crate) struct Runtime {
     pub write_all: FuncId,
     pub print_int: FuncId,
     pub print_bool: FuncId,
-    pub float: float::FloatRuntime,
+    /// Float printer and its tables; only in programs that print floats.
+    pub float: Option<float::FloatRuntime>,
     pub traps: Vec<(TrapKind, FuncId)>,
     entry: FuncId,
     /// Lowest stack address Tamp frames may use; written once by `main`.
@@ -65,7 +66,7 @@ fn data(obj: &mut ObjectModule, name: &str, bytes: &[u8]) -> Result<DataId, Code
 }
 
 impl Runtime {
-    pub fn declare(obj: &mut ObjectModule) -> Result<Runtime, CodegenError> {
+    pub fn declare(obj: &mut ObjectModule, prints_floats: bool) -> Result<Runtime, CodegenError> {
         let ptr = obj.target_config().pointer_type();
         let (i8, i32, i64) = (types::I8, types::I32, types::I64);
 
@@ -97,7 +98,6 @@ impl Runtime {
         let write_all = local(obj, "__tamp_rt_write_all", &sig(obj, &[i32, ptr, i64], None))?;
         let print_int = local(obj, "__tamp_rt_print_int", &sig(obj, &[i64, i8], None))?;
         let print_bool = local(obj, "__tamp_rt_print_bool", &sig(obj, &[i8], None))?;
-        let tables = float::tables();
         let table = |obj: &mut ObjectModule, name: &str, entries: &[u128]| {
             let id = obj
                 .declare_data(name, Linkage::Local, false, false)
@@ -108,12 +108,17 @@ impl Runtime {
             obj.define_data(id, &d).map_err(backend)?;
             Ok::<_, CodegenError>(id)
         };
-        let float = float::FloatRuntime {
-            print_float: local(obj, "__tamp_rt_print_float", &sig(obj, &[i64, i8], None))?,
-            pow5_factor: local(obj, "__tamp_rt_pow5_factor", &sig(obj, &[i64], Some(i64)))?,
-            write_all,
-            pow5: table(obj, "__tamp_rt_pow5", &tables.pow5)?,
-            pow5_inv: table(obj, "__tamp_rt_pow5_inv", &tables.pow5_inv)?,
+        let float = if prints_floats {
+            let tables = float::tables();
+            Some(float::FloatRuntime {
+                print_float: local(obj, "__tamp_rt_print_float", &sig(obj, &[i64, i8], None))?,
+                pow5_factor: local(obj, "__tamp_rt_pow5_factor", &sig(obj, &[i64], Some(i64)))?,
+                write_all,
+                pow5: table(obj, "__tamp_rt_pow5", &tables.pow5)?,
+                pow5_inv: table(obj, "__tamp_rt_pow5_inv", &tables.pow5_inv)?,
+            })
+        } else {
+            None
         };
         let mut traps = Vec::new();
         let mut trap_messages = Vec::new();
@@ -174,14 +179,16 @@ impl Runtime {
         self.define_write_all(obj)?;
         self.define_print_int(obj)?;
         self.define_print_bool(obj)?;
-        Self::build(obj, self.float.pow5_factor, |_, b| {
-            float::define_pow5_factor(b);
-            Ok(())
-        })?;
-        Self::build(obj, self.float.print_float, |obj, b| {
-            float::define_print_float(obj, b, &self.float);
-            Ok(())
-        })?;
+        if let Some(fr) = &self.float {
+            Self::build(obj, fr.pow5_factor, |_, b| {
+                float::define_pow5_factor(b);
+                Ok(())
+            })?;
+            Self::build(obj, fr.print_float, |obj, b| {
+                float::define_print_float(obj, b, fr);
+                Ok(())
+            })?;
+        }
         for (i, (_, f)) in self.traps.iter().enumerate() {
             self.define_trap(obj, *f, self.trap_messages[i])?;
         }
