@@ -577,37 +577,20 @@ impl Cx<'_, '_> {
         }
     }
 
-    /// Checked `+`, `-`, `*`. 64-bit operands use Cranelift's overflow
-    /// instructions; narrower operands are computed exactly in 64 bits and
-    /// range-checked.
+    /// Checked `+`, `-`, `*`, using Cranelift's overflow instructions at the
+    /// operand's own width.
     fn checked_arith(&mut self, op: BinOp, t: Type, x: Value, y: Value) -> Value {
-        let signed = t.is_signed();
-        if t.bits() == 64 {
-            let (r, of) = match (op, signed) {
-                (BinOp::Add, true) => self.b.ins().sadd_overflow(x, y),
-                (BinOp::Add, false) => self.b.ins().uadd_overflow(x, y),
-                (BinOp::Sub, true) => self.b.ins().ssub_overflow(x, y),
-                (BinOp::Sub, false) => self.b.ins().usub_overflow(x, y),
-                (BinOp::Mul, true) => self.b.ins().smul_overflow(x, y),
-                (_, false) => self.b.ins().umul_overflow(x, y),
-                _ => unreachable!(),
-            };
-            self.trap_if(of, TrapKind::IntegerOverflow);
-            return r;
-        }
-        let wx = self.extend_to_i64(x, t);
-        let wy = self.extend_to_i64(y, t);
-        let r = match op {
-            BinOp::Add => self.b.ins().iadd(wx, wy),
-            BinOp::Sub => self.b.ins().isub(wx, wy),
-            _ => self.b.ins().imul(wx, wy),
+        let (r, of) = match (op, t.is_signed()) {
+            (BinOp::Add, true) => self.b.ins().sadd_overflow(x, y),
+            (BinOp::Add, false) => self.b.ins().uadd_overflow(x, y),
+            (BinOp::Sub, true) => self.b.ins().ssub_overflow(x, y),
+            (BinOp::Sub, false) => self.b.ins().usub_overflow(x, y),
+            (BinOp::Mul, true) => self.b.ins().smul_overflow(x, y),
+            (BinOp::Mul, false) => self.b.ins().umul_overflow(x, y),
+            _ => unreachable!("checked_arith: not + - *"),
         };
-        let (lo, hi) = t.int_range();
-        let below = self.b.ins().icmp_imm_s(IntCC::SignedLessThan, r, lo as i64);
-        let above = self.b.ins().icmp_imm_s(IntCC::SignedGreaterThan, r, hi as i64);
-        let bad = self.b.ins().bor(below, above);
-        self.trap_if(bad, TrapKind::IntegerOverflow);
-        self.b.ins().ireduce(clif(t), r)
+        self.trap_if(of, TrapKind::IntegerOverflow);
+        r
     }
 
     fn convert(&mut self, x: Value, from: Type, to: Type) -> Value {

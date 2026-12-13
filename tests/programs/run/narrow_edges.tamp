@@ -1,0 +1,28 @@
+// Checked arithmetic at the edges of the narrow integer types: results that
+// just fit, then the first that does not (i8 -128 * -1).
+// stdout: -128
+// stdout: 127
+// stdout: 255
+// stdout: 0
+// stdout: -32768
+// stdout: 65535
+// stdout: -2147483648
+// stdout: 4294967295
+// stdout: -2147483648
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn mul8(a:i8,b:i8)->i8{a*b}
+fn main(){
+  let m:i8=(0-127)-1;
+  print(mul8(m,1));
+  print(mul8(0-127,0-1));
+  let u:u8=15;
+  print(u*17);
+  print(u8(255)-u8(255));
+  print(i16(0-128)*256);
+  print(u16(255)*257);
+  print(i32(0-65536)*32768);
+  print(u32(65535)*65537);
+  print(i32(0-2147483647)-1);
+  print(mul8(m,0-1));
+}
