@@ -1,0 +1,23 @@
+[package]
+name = "axon-cli"
+description = "Command-line driver for the AXON compiler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "axon"
+path = "src/main.rs"
+
+[dependencies]
+axon-diagnostics.workspace = true
+axon-syntax.workspace = true
+axon-sema.workspace = true
+axon-ir.workspace = true
+axon-codegen.workspace = true
+
+[lints]
+workspace = true

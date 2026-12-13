@@ -6,6 +6,7 @@ members = [
     "crates/axon-sema",
     "crates/axon-ir",
     "crates/axon-codegen",
+    "crates/axon-cli",
 ]
 
 [workspace.package]
