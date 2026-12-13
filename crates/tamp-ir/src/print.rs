@@ -86,8 +86,9 @@ fn print_inst(m: &Module, f: &Function, inst: &Inst, out: &mut String) {
         Inst::Cmp { dst, op, a, b } => {
             let _ = write!(out, "t{} = cmp.{}.{} t{} t{}", dst.0, op.name(), ty(*a), a.0, b.0);
         }
-        Inst::Convert { dst, a } => {
-            let _ = write!(out, "t{} = convert.{}.{} t{}", dst.0, ty(*a), ty(*dst), a.0);
+        Inst::Convert { dst, a, proven } => {
+            let p = if *proven { ".proven" } else { "" };
+            let _ = write!(out, "t{} = convert{p}.{}.{} t{}", dst.0, ty(*a), ty(*dst), a.0);
         }
         Inst::Load { dst, local } => {
             let _ = write!(out, "t{} = load l{}", dst.0, local.0);
@@ -95,11 +96,23 @@ fn print_inst(m: &Module, f: &Function, inst: &Inst, out: &mut String) {
         Inst::Store { local, value } => {
             let _ = write!(out, "store l{} t{}", local.0, value.0);
         }
-        Inst::LoadElem { dst, array, index } => {
-            let _ = write!(out, "t{} = load.elem l{} t{}", dst.0, array.0, index.0);
+        Inst::LoadElem {
+            dst,
+            array,
+            index,
+            proven,
+        } => {
+            let p = if *proven { ".proven" } else { "" };
+            let _ = write!(out, "t{} = load.elem{p} l{} t{}", dst.0, array.0, index.0);
         }
-        Inst::StoreElem { array, index, value } => {
-            let _ = write!(out, "store.elem l{} t{} t{}", array.0, index.0, value.0);
+        Inst::StoreElem {
+            array,
+            index,
+            value,
+            proven,
+        } => {
+            let p = if *proven { ".proven" } else { "" };
+            let _ = write!(out, "store.elem{p} l{} t{} t{}", array.0, index.0, value.0);
         }
         Inst::CopyArray { dst, src } => {
             let _ = write!(out, "copy l{} l{}", dst.0, src.0);

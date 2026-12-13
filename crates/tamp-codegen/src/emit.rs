@@ -321,7 +321,7 @@ impl Cx<'_, '_> {
     }
 
     /// Bounds-checked address of element `index` of array local `l`.
-    fn elem_addr(&mut self, l: air::Local, index: air::Temp) -> Value {
+    fn elem_addr(&mut self, l: air::Local, index: air::Temp, proven: bool) -> Value {
         let (elem, len) = match self.f.local_type(l) {
             LocalType::Array(e, n) => (e, n),
             LocalType::Scalar(_) => unreachable!("verified: array local"),
@@ -329,12 +329,14 @@ impl Cx<'_, '_> {
         let it = self.f.temp_type(index);
         let iv = self.val(index);
         let i64v = self.extend_to_i64(iv, it);
-        // Unsigned comparison also rejects negative signed indices.
-        let oob = self
-            .b
-            .ins()
-            .icmp_imm_s(IntCC::UnsignedGreaterThanOrEqual, i64v, i64::from(len));
-        self.trap_if(oob, TrapKind::IndexOutOfBounds);
+        if !proven {
+            // Unsigned comparison also rejects negative signed indices.
+            let oob = self
+                .b
+                .ins()
+                .icmp_imm_s(IntCC::UnsignedGreaterThanOrEqual, i64v, i64::from(len));
+            self.trap_if(oob, TrapKind::IndexOutOfBounds);
+        }
         let scaled = self.b.ins().imul_imm_s(i64v, i64::from(elem.bytes()));
         let off = to_ptr(&mut self.b, self.ptr, scaled);
         let base = self.array_base(l);
@@ -415,10 +417,10 @@ impl Cx<'_, '_> {
                 };
                 self.set(*dst, v);
             }
-            Inst::Convert { dst, a } => {
+            Inst::Convert { dst, a, proven } => {
                 let (from, to) = (self.f.temp_type(*a), self.f.temp_type(*dst));
                 let x = self.val(*a);
-                let v = self.convert(x, from, to);
+                let v = self.convert(x, from, to, *proven);
                 self.set(*dst, v);
             }
             Inst::Load { dst, local } => {
@@ -430,14 +432,24 @@ impl Cx<'_, '_> {
                 let var = self.var(*local);
                 self.b.def_var(var, v);
             }
-            Inst::LoadElem { dst, array, index } => {
-                let addr = self.elem_addr(*array, *index);
+            Inst::LoadElem {
+                dst,
+                array,
+                index,
+                proven,
+            } => {
+                let addr = self.elem_addr(*array, *index, *proven);
                 let t = clif(self.f.temp_type(*dst));
                 let v = self.b.ins().load(t, MemFlagsData::trusted(), addr, 0);
                 self.set(*dst, v);
             }
-            Inst::StoreElem { array, index, value } => {
-                let addr = self.elem_addr(*array, *index);
+            Inst::StoreElem {
+                array,
+                index,
+                value,
+                proven,
+            } => {
+                let addr = self.elem_addr(*array, *index, *proven);
                 let v = self.val(*value);
                 self.b.ins().store(MemFlagsData::trusted(), v, addr, 0);
             }
@@ -610,12 +622,13 @@ impl Cx<'_, '_> {
         r
     }
 
-    fn convert(&mut self, x: Value, from: Type, to: Type) -> Value {
+    /// `proven`: an integer source is known to fit the target.
+    fn convert(&mut self, x: Value, from: Type, to: Type, proven: bool) -> Value {
         if from == to {
             return x;
         }
         match (from.is_float(), to.is_float()) {
-            (false, false) => self.int_to_int(x, from, to),
+            (false, false) => self.int_to_int(x, from, to, proven),
             (false, true) => {
                 let wide = self.extend_to_i64(x, from);
                 if from.is_signed() {
@@ -665,19 +678,19 @@ impl Cx<'_, '_> {
         }
     }
 
-    fn int_to_int(&mut self, x: Value, from: Type, to: Type) -> Value {
+    fn int_to_int(&mut self, x: Value, from: Type, to: Type, proven: bool) -> Value {
         let (sb, tb) = (from.bits(), to.bits());
         let (ss, ts) = (from.is_signed(), to.is_signed());
         let (tmin, tmax) = to.int_range();
         let (_, smax) = from.int_range();
         // Lower bound can be violated only by a signed source going to an
         // unsigned or narrower type.
-        if ss && (!ts || tb < sb) {
+        if !proven && ss && (!ts || tb < sb) {
             let bound = if ts { tmin } else { 0 };
             let bad = self.cmp_const(IntCC::SignedLessThan, from, x, bound);
             self.trap_if(bad, TrapKind::ConversionOutOfRange);
         }
-        if tmax < smax {
+        if !proven && tmax < smax {
             let cc = if ss {
                 IntCC::SignedGreaterThan
             } else {

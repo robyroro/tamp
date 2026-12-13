@@ -1,11 +1,11 @@
-"""Tests whether an A/B difference on sieve comes from code placement.
+"""Tests whether an A/B difference comes from code placement.
 
-    python -I research/benchmarks/experiments/range-analysis/placement.py BASE_TAMP NEW_TAMP [--runs N]
+    python -I research/benchmarks/experiments/range-analysis/placement.py BASE_TAMP NEW_TAMP [--program NAME] [--runs N]
 
-Prepends an unused function of K statements to benchmark 0's checked
-sieve, which shifts every later function in the executable, builds the
-result with both compilers, and times them interleaved. Prints the
-median time of each build for each K.
+Prepends an unused function of K statements to one of benchmark 0's
+programs (default: sieve), which shifts every later function in the
+executable, builds the result with both compilers, and times them
+interleaved. Prints the median time of each build for each K.
 """
 
 import argparse
@@ -16,7 +16,7 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SIEVE = os.path.abspath(os.path.join(HERE, "..", "..", "programs", "sieve.tamp"))
+PROGRAMS = os.path.abspath(os.path.join(HERE, "..", "..", "programs"))
 EXE = ".exe" if os.name == "nt" else ""
 
 
@@ -24,9 +24,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
     ap.add_argument("new")
+    ap.add_argument("--program", default="sieve")
     ap.add_argument("--runs", type=int, default=9)
     args = ap.parse_args()
-    with open(SIEVE) as f:
+    with open(os.path.join(PROGRAMS, args.program + ".tamp")) as f:
         prog = f.read()
     with tempfile.TemporaryDirectory() as out:
         for k in [0, 1, 2, 3, 5, 8]:

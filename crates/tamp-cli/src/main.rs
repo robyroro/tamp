@@ -237,8 +237,8 @@ fn execute(args: &Args, source: &str, r: &mut Reporter) -> ExitCode {
     }
 
     let mut module = tamp_ir::lower_program(&hir);
-    // Remove overflow checks that cannot fail, then verify the result.
-    tamp_ir::ranges::prove_no_overflow(&mut module);
+    // Remove checks that cannot fail, then verify the result.
+    tamp_ir::ranges::prove_checks(&mut module);
     if let Err(errs) = tamp_ir::verify::verify_module(&module) {
         let mut d = Diagnostic::error(
             codes::IR_VERIFICATION_FAILED,
@@ -317,8 +317,8 @@ fn interpret(module: &tamp_ir::Module, limits: Limits, r: &mut Reporter) -> Exit
                         codes::RANGE_PROOF_VIOLATED,
                         Phase::Interpret,
                         format!(
-                            "internal compiler error: `{op}` in function `{func}` overflowed, \
-                             but range analysis proved it could not"
+                            "internal compiler error: the check of `{op}` in function `{func}` \
+                             failed, but range analysis proved it could not"
                         ),
                     );
                     r.report(&[d]);

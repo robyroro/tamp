@@ -69,8 +69,8 @@ pub enum InterpError {
     FuelExhausted,
     CallDepthExceeded,
     MemoryLimitExceeded,
-    /// An operation that range analysis marked as unable to overflow
-    /// overflowed: a compiler bug, reported instead of a trap.
+    /// An operation whose check range analysis proved cannot fail failed
+    /// it: a compiler bug, reported instead of a trap.
     ProofViolated {
         func: String,
         op: &'static str,
@@ -210,17 +210,12 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
             })),
             Inst::Unary { dst, op, a } => unary(*op, f.temp_type(*dst), get(fr, *a)).map(Some),
             Inst::Binary { dst, op, a, b } => {
-                let r = binary(*op, f.temp_type(*dst), get(fr, *a), get(fr, *b));
-                if r.is_err() && matches!(op, BinOp::AddProven | BinOp::SubProven | BinOp::MulProven) {
-                    return Err(InterpError::ProofViolated {
-                        func: f.name.clone(),
-                        op: op.name(),
-                    });
-                }
-                r.map(Some)
+                binary(*op, f.temp_type(*dst), get(fr, *a), get(fr, *b)).map(Some)
             }
             Inst::Cmp { op, a, b, .. } => Ok(Some(Value::Bool(compare(*op, get(fr, *a), get(fr, *b))))),
-            Inst::Convert { dst, a } => convert(get(fr, *a), f.temp_type(*a), f.temp_type(*dst)).map(Some),
+            Inst::Convert { dst, a, .. } => {
+                convert(get(fr, *a), f.temp_type(*a), f.temp_type(*dst)).map(Some)
+            }
             Inst::Load { local, .. } => match &fr.locals[local.0 as usize] {
                 Slot::Scalar(v) => Ok(Some(v.expect("scalar locals always hold a value"))),
                 Slot::Array(_) => unreachable!("verified: scalar load"),
@@ -240,7 +235,9 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
                     Slot::Scalar(_) => unreachable!("verified: array local"),
                 }
             }
-            Inst::StoreElem { array, index, value } => {
+            Inst::StoreElem {
+                array, index, value, ..
+            } => {
                 let i = get(fr, *index).int();
                 let v = get(fr, *value);
                 match &mut fr.locals[array.0 as usize] {
@@ -303,8 +300,30 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
                 fr.temps[d.0 as usize] = Some(v);
             }
             Ok(None) => {}
-            Err(trap) => return Ok(Outcome::Trap(trap)),
+            Err(trap) => {
+                if let Some(op) = proven_name(inst) {
+                    return Err(InterpError::ProofViolated {
+                        func: f.name.clone(),
+                        op,
+                    });
+                }
+                return Ok(Outcome::Trap(trap));
+            }
         }
+    }
+}
+
+/// Name of an instruction whose check range analysis removed (so it must
+/// never fail), or `None` for a checked instruction.
+fn proven_name(inst: &Inst) -> Option<&'static str> {
+    match inst {
+        Inst::Binary { op, .. } if matches!(op, BinOp::AddProven | BinOp::SubProven | BinOp::MulProven) => {
+            Some(op.name())
+        }
+        Inst::Convert { proven: true, .. } => Some("convert.proven"),
+        Inst::LoadElem { proven: true, .. } => Some("load.elem.proven"),
+        Inst::StoreElem { proven: true, .. } => Some("store.elem.proven"),
+        _ => None,
     }
 }
 

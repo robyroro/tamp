@@ -516,3 +516,130 @@ fn native_float_code_agrees_with_the_interpreter() {
     }
     eprintln!("differential (float): {cases} programs, {lines} lines printed, {traps} ended in a trap");
 }
+
+/// Random programs aimed at range analysis, one of two kinds: a running
+/// total whose final value lands just below, on, or just past its type's
+/// limit, under a `for` loop, a counted `while` loop or nested loops; or
+/// array indices taken from a loop counter that may be one off either
+/// end. A wrong
+/// proof would make native code wrap or write out of bounds where the
+/// interpreter traps or reports `TAMP-E9903`.
+fn generate_range(seed: u64) -> String {
+    let mut r = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+    let ty = TYPES[r.below(TYPES.len() as u64) as usize];
+    let (lo, hi) = if ty.signed {
+        (-(ty.max() as i128) - 1, ty.max() as i128)
+    } else {
+        (0, ty.max() as i128)
+    };
+    let t = ty.name;
+    let lit = |v: i128| if v < 0 { format!("-{}", -v) } else { v.to_string() };
+    let mut out = String::from("fn main(){");
+    if r.chance(35) {
+        // Array indices from a counter, possibly one off either end.
+        let len = 1 + r.below(64) as i128;
+        let off = r.below(3) as i128;
+        let j0 = off - i128::from(r.chance(15));
+        let j1 = len + off + r.below(3) as i128 - 1;
+        let _ = writeln!(
+            out,
+            "var a:[i64;{len}]=[0;{len}];var j={};while j<{j1}{{a[j-{off}]=j;j=j+1;}}\
+             var u=0;for k in 0..{len}{{u=u+a[k];}}print(u);}}",
+            lit(j0)
+        );
+        return out;
+    }
+    let up = !ty.signed || r.chance(50);
+    // Start somewhere between the far limit and the near one (never on the
+    // minimum itself, which has no literal).
+    let init = {
+        let span = (hi - lo) as u128;
+        let x = lo + 1 + (u128::from(r.next()) % span) as i128;
+        if r.chance(30) { 0.max(lo + 1) } else { x }
+    };
+    let _ = write!(out, "var s:{t}={};", lit(init));
+    let room = if up { hi - init } else { init - lo };
+    let per_iter = 1 + r.below(2) as i128;
+    let guarded = r.chance(25);
+    let form = r.below(3);
+    let (runs, header, footer) = match form {
+        0 => {
+            let n = 1 + r.below(300) as i128;
+            (n, format!("for i in 0..{n}{{"), "}".to_string())
+        }
+        1 => {
+            let step = 1 + r.below(3) as i128;
+            let start = r.below(20) as i128;
+            let n = 1 + r.below(300) as i128;
+            let end = start + n * step - r.below(step as u64) as i128;
+            (
+                n,
+                format!("var i={start};while i<{end}{{"),
+                format!("i=i+{step};}}"),
+            )
+        }
+        _ => {
+            let n1 = 1 + r.below(20) as i128;
+            let n2 = 1 + r.below(20) as i128;
+            (
+                n1 * n2,
+                format!("for k in 0..{n1}{{for i in 0..{n2}{{"),
+                "}}".to_string(),
+            )
+        }
+    };
+    // A step that brings the total near the limit after all runs, off by
+    // a little either way.
+    let step = (room / (runs * per_iter) + r.below(3) as i128 - 1).clamp(1, hi.min(i128::from(i64::MAX)));
+    out.push_str(&header);
+    for _ in 0..per_iter {
+        let op = if up { "+" } else { "-" };
+        if guarded {
+            let _ = write!(out, "if i%2==0{{s=s{op}{};}}", lit(step));
+        } else {
+            let _ = write!(out, "s=s{op}{};", lit(step));
+        }
+    }
+    out.push_str(&footer);
+    out.push_str("print(s);}\n");
+    out
+}
+
+#[test]
+fn native_range_code_agrees_with_the_interpreter() {
+    let cases: u64 = std::env::var("TAMP_DIFF_CASES")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(40);
+    let base: u64 = std::env::var("TAMP_DIFF_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0x00a7_9e00);
+    let dir = temp_dir("differential-range");
+    let (mut traps, mut proven) = (0, 0);
+    for case in 0..cases {
+        let seed = base + case;
+        let src = generate_range(seed);
+        let path = dir.join(format!("case-{seed}.tamp"));
+        std::fs::write(&path, &src).unwrap();
+        let p = path.to_str().unwrap();
+        let i = tamp(&["interp", p]);
+        assert!(
+            i.status == 0 || i.status == 101,
+            "seed {seed}: interpreter failed (a wrong proof reports TAMP-E9903):\n{src}\n{}",
+            i.stderr
+        );
+        let n = tamp(&["run", p]);
+        assert_eq!(
+            i, n,
+            "seed {seed}: interpreter and native code disagree on\n{src}"
+        );
+        let n0 = tamp(&["run", "-O0", p]);
+        assert_eq!(i, n0, "seed {seed}: -O0 native code disagrees on\n{src}");
+        traps += u32::from(i.status == 101);
+        proven += u32::from(tamp(&["emit-ir", p]).stdout.contains(".proven"));
+    }
+    eprintln!(
+        "differential (range): {cases} programs, {proven} with proven operations, {traps} ended in a trap"
+    );
+}

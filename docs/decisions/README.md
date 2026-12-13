@@ -17,4 +17,4 @@ superseded; a changed decision gets a new record.
 | [0009](0009-licensing.md) | License: MIT OR Apache-2.0 | accepted |
 | [0010](0010-name.md) | Name the language Tamp | accepted |
 | [0011](0011-float-output-format.md) | Float output format | accepted |
-| [0012](0012-range-analysis.md) | Removing overflow checks proven unnecessary | accepted |
+| [0012](0012-range-analysis.md) | Removing run-time checks proven unnecessary | accepted |

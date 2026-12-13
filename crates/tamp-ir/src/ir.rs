@@ -311,10 +311,12 @@ pub enum Inst {
     },
     /// Numeric conversion from the type of `a` to the type of `dst`. Integer
     /// targets trap `conversion_out_of_range` if the (truncated) value does
-    /// not fit; float targets round to nearest, ties to even.
+    /// not fit; float targets round to nearest, ties to even. `proven`: range
+    /// analysis showed an integer source always fits (see `BinOp::AddProven`).
     Convert {
         dst: Temp,
         a: Temp,
+        proven: bool,
     },
     Load {
         dst: Temp,
@@ -324,16 +326,19 @@ pub enum Inst {
         local: Local,
         value: Temp,
     },
-    /// Traps `index_out_of_bounds` unless `0 <= index < len`.
+    /// Traps `index_out_of_bounds` unless `0 <= index < len`. `proven`:
+    /// range analysis showed the index is always in bounds.
     LoadElem {
         dst: Temp,
         array: Local,
         index: Temp,
+        proven: bool,
     },
     StoreElem {
         array: Local,
         index: Temp,
         value: Temp,
+        proven: bool,
     },
     /// Copies every element of `src` into `dst` (same array type).
     CopyArray {

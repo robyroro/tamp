@@ -186,6 +186,7 @@ impl Builder<'_> {
                         array: arr,
                         index: i,
                         value: v,
+                        proven: false,
                     });
                 }
             },
@@ -228,6 +229,7 @@ impl Builder<'_> {
                         array: dst,
                         index: idx,
                         value: v,
+                        proven: false,
                     });
                 }
             }
@@ -380,7 +382,11 @@ impl Builder<'_> {
             ExprKind::Convert(x) => {
                 let a = self.expr(x)?;
                 let dst = self.temp(scalar(&e.ty));
-                self.emit(Inst::Convert { dst, a });
+                self.emit(Inst::Convert {
+                    dst,
+                    a,
+                    proven: false,
+                });
                 Some(dst)
             }
             ExprKind::Print(x) => {
@@ -392,7 +398,12 @@ impl Builder<'_> {
                 let array = self.array_operand(base);
                 let i = self.expr(index)?;
                 let dst = self.temp(scalar(&e.ty));
-                self.emit(Inst::LoadElem { dst, array, index: i });
+                self.emit(Inst::LoadElem {
+                    dst,
+                    array,
+                    index: i,
+                    proven: false,
+                });
                 Some(dst)
             }
             ExprKind::ArrayList(_) | ExprKind::ArrayRepeat { .. } => {

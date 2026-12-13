@@ -1,0 +1,28 @@
+// Running totals and array indices that range analysis proves safe, each
+// ending at or next to its type's limit.
+// stdout: 127
+// stdout: -128
+// stdout: 9223372036854775800
+// stdout: 4096
+// stdout: 254
+// stdout: 99
+fn main(){
+  var s:i8=0;
+  for i in 0..127{s=s+1;}
+  print(s);
+  var d:i8=0;
+  for i in 0..128{d=d-1;}
+  print(d);
+  var b=0;
+  for i in 0..8{b=b+1152921504606846975;}
+  print(b);
+  var a=[0;4096];
+  for i in 0..4096{a[i]=1;}
+  var n=0;
+  for i in 0..4096{n=n+a[i];}
+  print(n);
+  var u:u8=0;
+  for i in 0..127{u=u+1;u=u+1;}
+  print(u);
+  print(i8(i64(99)%100));
+}

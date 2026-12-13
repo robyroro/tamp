@@ -1,0 +1,5 @@
+// `i<=4` reaches index 4 of a 4-element array: the bounds check must stay.
+// stdout: 3
+// stderr: tamp: trap: index_out_of_bounds
+// exit: 101
+fn main(){var a=[0;4];var i=0;while i<=4{a[i]=i;if i==3{print(a[i]);}i=i+1;}}

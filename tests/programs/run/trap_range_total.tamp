@@ -1,0 +1,5 @@
+// 128 steps of +1 do not fit in an i8: the check must stay and trap.
+// stdout: 127
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn main(){var s:i8=0;for i in 0..128{if s==127{print(s);}s=s+1;}}

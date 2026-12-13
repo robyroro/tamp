@@ -59,8 +59,9 @@ type, locals are numbered per function, and names are resolved.
 Short-circuit operators become branches. Array-valued expressions are first
 evaluated into fresh locals. Unreachable blocks are removed.
 
-**Range analysis.** Marks checked `+ - *` that cannot overflow as proven,
-so the backend can omit their checks
+**Range analysis.** Marks checked `+ - *` that cannot overflow, array
+accesses that cannot be out of bounds and conversions that cannot fail as
+proven, so the backend can omit their checks
 ([decision 0012](../decisions/0012-range-analysis.md)).
 
 **Verifier.** Checks the IR invariants in [ir.md](ir.md). It runs on every

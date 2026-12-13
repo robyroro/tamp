@@ -44,10 +44,11 @@ simple; Cranelift builds cross-block SSA from locals.
 array elements), `copy_array`, `fill_array`, `call`, `print`.
 
 `add.proven`, `sub.proven` and `mul.proven` are checked integer operations
-that range analysis proved cannot overflow
-([decision 0012](../decisions/0012-range-analysis.md)). Native code emits
-them without a check; the interpreter checks them and reports `TAMP-E9903`
-if one would overflow.
+that range analysis proved cannot overflow; `load.elem.proven`,
+`store.elem.proven` and `convert.proven` are accesses and conversions it
+proved cannot fail ([decision 0012](../decisions/0012-range-analysis.md)).
+Native code emits them without a check; the interpreter checks them and
+reports `TAMP-E9903` if a check would fail.
 
 Arrays are never temporaries. They are passed to calls as `Arg::Array(local)`
 and copied with `copy_array`.
