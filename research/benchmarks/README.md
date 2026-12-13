@@ -143,6 +143,34 @@ interleaved in one session, is in
 `sumsq` 17% faster, the other programs unchanged within 1% or within a
 code-placement effect.
 
+## Run 4 (2026-12-13, commit de098d3): bounds checks and running totals
+
+Commit `de098d3` also removes array bounds checks, conversion checks and
+running-total overflow checks that range analysis proves cannot fail.
+Data: [results/2026-12-13-windows-de098d3.csv](results/2026-12-13-windows-de098d3.csv);
+summary: [results/2026-12-13-windows-de098d3.md](results/2026-12-13-windows-de098d3.md).
+
+| program | checked / wrapping, run 2 → run 3 → run 4 |
+|---|---|
+| collatz | 0.99 → 0.97 → 0.97 |
+| sumsq | 1.39 → 1.17 → **0.99** |
+| sieve | 1.01 → 1.06 → 1.00 |
+| fib | 0.99 → 1.00 → 1.04 |
+| dot_i32 | 1.24 → 1.30 → **1.00** |
+
+In this run the checked build of every kernel is within 4% of the
+wrapping one. The machine was slower overall than in run 3, including for
+the Rust builds, which no Tamp change affects (`dot_i32` rust_unchecked
+0.029 → 0.051 s); absolute times from different runs are not comparable,
+which is why the before/after comparisons are made in one interleaved
+session ([experiments/range-analysis](experiments/range-analysis/README.md),
+part 2: checked `sumsq` 14% and `dot_i32` 16% faster).
+
+What remains in `dot_i32`'s hot loop are the two checks on array element
+arithmetic, which cannot be removed without knowing the elements; in this
+run they cost no measurable time. Tamp's wrapping builds are still
+1.2-2.4 times slower than `rustc -O3` without checks on these kernels.
+
 ## Follow-up experiments
 
 - [experiments/mul64-fast-path](experiments/mul64-fast-path/README.md):
@@ -150,8 +178,9 @@ code-placement effect.
   (19%) and tries a 32-bit fast path for checked `i64` multiplication. Not
   adopted: no gain, and 8% slower when only the multiply is checked.
 - [experiments/range-analysis](experiments/range-analysis/README.md):
-  before/after comparison of the range analysis, and a test showing that
-  a 4.5% slowdown on `sieve` is a code-placement effect. Adopted.
+  before/after comparisons of the range analysis and its extension to
+  bounds checks and running totals, and tests showing that two 4.5-5%
+  differences on `sieve` are code-placement effects. Adopted.
 
 ## Threats to validity
 

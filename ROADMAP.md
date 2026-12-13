@@ -18,13 +18,12 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
-- Cheaper overflow checks on values range analysis cannot bound
-  (accumulators, array elements): benchmark 0's `sumsq` still spends 17%
-  on one accumulator check, `dot_i32` 30% on array-element arithmetic.
-  Done so far: narrow checks at their own width, and removing checks that
-  range analysis proves cannot fail
-  (research/benchmarks/experiments/range-analysis); a different multiply
-  lowering did not help (experiments/mul64-fast-path).
+- Overflow-check cost on benchmark 0 is now within 4% of wrapping
+  arithmetic on all five kernels (narrow checks at their own width; range
+  analysis for arithmetic, running totals, bounds and conversions). The
+  larger gap is to `rustc -O3` itself (1.2-2.4 times on wrapping builds):
+  code generation, not checks. A benchmark set beyond five small kernels
+  is needed before more check work.
 
 ## Later
 

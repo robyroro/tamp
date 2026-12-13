@@ -19,8 +19,10 @@ First implementation:
 - `print` accepts `f32` and `f64`: shortest round-trip digits, positional or
   scientific notation, identical in native code and the interpreter.
 - Differential testing also generates float programs.
-- Range analysis removes overflow checks on `+ - *` that cannot fail
-  (benchmark 0: `sumsq` 17% faster). The interpreter still checks them
+- Range analysis removes checks that cannot fail: overflow on `+ - *`,
+  including running totals bounded by their loop's trip count, array
+  bounds, and integer conversions (benchmark 0, checked builds: `sumsq`
+  17% faster, then 14% more with running totals; `dot_i32` 16%). The interpreter still checks them
   and reports `TAMP-E9903` if a proof is wrong.
 - The float printer and its tables are included only in executables that
   print a float.
