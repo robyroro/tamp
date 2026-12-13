@@ -1,0 +1,2 @@
+// error: TAMP-E0305
+fn f(){g();}

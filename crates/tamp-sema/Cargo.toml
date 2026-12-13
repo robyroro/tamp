@@ -1,0 +1,15 @@
+[package]
+name = "tamp-sema"
+description = "Name resolution and type checking for Tamp; produces the typed HIR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+tamp-diagnostics.workspace = true
+tamp-syntax.workspace = true
+
+[lints]
+workspace = true

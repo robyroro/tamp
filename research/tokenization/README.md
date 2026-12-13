@@ -7,7 +7,7 @@ generation experiments (see `research/README.md`).
 
 ## Question
 
-For the same set of small programs, how many tokens does each candidate AXON
+For the same set of small programs, how many tokens does each candidate Tamp
 surface syntax use, compared with idiomatic Rust, C and Python, across
 tokenizers from different model families?
 

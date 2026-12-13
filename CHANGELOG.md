@@ -8,6 +8,6 @@ First implementation:
 - Name resolution and type checking with bidirectional literal typing.
 - Block IR with verifier and reference interpreter.
 - Native code generation through Cranelift with a generated runtime.
-- `axon` CLI: `check`, `fmt`, `emit-ir`, `build`, `run`, `interp`; human and
+- `tamp` CLI: `check`, `fmt`, `emit-ir`, `build`, `run`, `interp`; human and
   JSON Lines diagnostics.
 - Tokenization study 0 on two tokenizer families.

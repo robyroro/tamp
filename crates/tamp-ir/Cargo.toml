@@ -1,0 +1,17 @@
+[package]
+name = "tamp-ir"
+description = "Tamp intermediate representation: lowering, verification, text form and reference interpreter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[dependencies]
+tamp-sema.workspace = true
+
+[dev-dependencies]
+tamp-syntax.workspace = true
+
+[lints]
+workspace = true

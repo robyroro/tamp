@@ -4,8 +4,8 @@ Status: accepted
 
 ## Decision
 
-- Every diagnostic has a stable code `AXON-Exxxx` registered in one table in
-  `axon-diagnostics`. A test fails if a code is missing from
+- Every diagnostic has a stable code `TAMP-Exxxx` registered in one table in
+  `tamp-diagnostics`. A test fails if a code is missing from
   docs/specification/diagnostics.md.
 - `--diagnostics=json` prints one JSON object per line, with a fixed field
   order and a `version` field, followed by one summary object.

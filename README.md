@@ -1,16 +1,16 @@
-# AXON
+# Tamp
 
-AXON is an experimental systems programming language designed to be written
-and read mainly by language models, and compiled to native code. Its
-priorities: low token cost, a grammar with no hidden precedence, no undefined
-behaviour, machine-readable diagnostics, and a deterministic compiler.
+Tamp (to *tamp*: to pack down firmly) is an experimental systems programming
+language designed to be written and read mainly by language models, and
+compiled to native code. Its priorities: low token cost, a grammar with no
+hidden precedence, no undefined behaviour, machine-readable diagnostics, and
+a deterministic compiler.
 
 > **Status: pre-release, version 0.0.0.** The language is a small core
 > (integers, floats, booleans, fixed-size arrays, functions, loops) and
-> changes without notice. "AXON" is a working name: the name is already used
-> by other languages and products (see
-> [research/naming-and-prior-art.md](research/naming-and-prior-art.md)).
-> No license has been chosen yet.
+> changes without notice. The project was developed under the working name
+> AXON and renamed because that name is taken by other languages
+> ([decision](docs/decisions/0010-name.md)). No license has been chosen yet.
 
 ```
 fn gcd(a:u64,b:u64)->u64{var x=a;var y=b;while y!=0{let t=x%y;x=y;y=t;}x}
@@ -18,12 +18,12 @@ fn main(){print(gcd(1071,462));}
 ```
 
 ```
-$ axon run gcd.ax
+$ tamp run gcd.tamp
 21
 ```
 
-That is the canonical layout `axon fmt` produces: one function per line, no
-optional whitespace. `axon fmt --pretty` prints an indented form.
+That is the canonical layout `tamp fmt` produces: one function per line, no
+optional whitespace. `tamp fmt --pretty` prints an indented form.
 
 ## What is different
 
@@ -56,7 +56,7 @@ workload) for `link.exe`; on Linux or macOS, a C compiler driver as `cc`
 
 ```
 cargo build --release
-./target/release/axon --version
+./target/release/tamp --version
 ```
 
 Native code generation has been run on Windows x86-64 only so far. The
@@ -65,17 +65,17 @@ Linux and macOS paths are implemented but have not been run.
 ## Using
 
 ```
-axon check   file.ax          # parse and type-check
-axon fmt     file.ax          # canonical form
-axon emit-ir file.ax          # verified IR
-axon build   file.ax -o out   # native executable
-axon run     file.ax          # build and run (not sandboxed)
-axon interp  file.ax          # reference interpreter, with limits
+tamp check   file.tamp          # parse and type-check
+tamp fmt     file.tamp          # canonical form
+tamp emit-ir file.tamp          # verified IR
+tamp build   file.tamp -o out   # native executable
+tamp run     file.tamp          # build and run (not sandboxed)
+tamp interp  file.tamp          # reference interpreter, with limits
 ```
 
 Add `--diagnostics=json` to any command for machine-readable output. See
-[docs/cli.md](docs/cli.md). `axon run` executes the program as an ordinary
-process; use `axon interp` for programs you do not trust
+[docs/cli.md](docs/cli.md). `tamp run` executes the program as an ordinary
+process; use `tamp interp` for programs you do not trust
 ([SECURITY.md](SECURITY.md)).
 
 ## Documentation

@@ -1,8 +1,8 @@
-# The `axon` command
+# The `tamp` command
 
 ```
-axon <command> [options] <file.ax>
-axon --version
+tamp <command> [options] <file.tamp>
+tamp --version
 ```
 
 | command | does |
@@ -33,16 +33,16 @@ axon --version
 
 For `run` and `interp`, a program that compiles exits with **its own**
 status (low 8 bits), so these codes overlap with program statuses. When the
-distinction matters, use `--diagnostics=json`: the final `axon.summary`
+distinction matters, use `--diagnostics=json`: the final `tamp.summary`
 line reports whether compilation succeeded. A trap exits with 101.
 
 ## `run` is not a sandbox
 
-`axon run` executes the compiled program as an ordinary child process with
-the user's privileges. AXON programs in this version can only write to
+`tamp run` executes the compiled program as an ordinary child process with
+the user's privileges. Tamp programs in this version can only write to
 stdout and stderr and exit, because the language has no other I/O, but the
 executable is not isolated by any operating-system mechanism. Do not run
-untrusted programs this way; use `axon interp`, which executes in-process
+untrusted programs this way; use `tamp interp`, which executes in-process
 with limits and performs no I/O except writing to stdout.
 
 ## Toolchain requirements
@@ -50,5 +50,5 @@ with limits and performs no I/O except writing to stdout.
 - **Windows (x86-64, aarch64):** the Visual Studio Build Tools with the C++
   workload, for `link.exe` and the static C runtime. It is located through
   the Visual Studio installation; it need not be on `PATH`.
-- **Linux and macOS:** a C compiler driver as `cc` (or `$AXON_CC`), used
+- **Linux and macOS:** a C compiler driver as `cc` (or `$TAMP_CC`), used
   only to link.

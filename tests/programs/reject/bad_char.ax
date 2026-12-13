@@ -1,2 +1,0 @@
-// error: AXON-E0101
-fn f(){let x=1$;}

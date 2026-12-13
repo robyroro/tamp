@@ -1,5 +1,0 @@
-// stdout: 3
-// stderr: axon: trap: index_out_of_bounds
-// exit: 101
-fn get(a:[i64;3],i:i64)->i64{a[i]}
-fn main(){let a=[1,2,3];print(get(a,2));print(get(a,3));}

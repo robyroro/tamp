@@ -9,8 +9,8 @@ structure it.
 
 ## Decision
 
-One Cargo workspace with one crate per phase (`axon-diagnostics`,
-`axon-syntax`, `axon-sema`, `axon-ir`, `axon-codegen`, `axon-cli`). A crate is
+One Cargo workspace with one crate per phase (`tamp-diagnostics`,
+`tamp-syntax`, `tamp-sema`, `tamp-ir`, `tamp-codegen`, `tamp-cli`). A crate is
 added only when it has code. All crates forbid `unsafe` code. The minimum
 Rust version is 1.97, required by Cranelift 0.138.
 

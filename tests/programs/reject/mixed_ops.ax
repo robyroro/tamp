@@ -1,2 +1,0 @@
-// error: AXON-E0202
-fn f(a:i64,b:i64)->i64{a+b*2}

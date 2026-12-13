@@ -1,0 +1,3 @@
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn main(){let x=-1;print(-9223372036854775808/x);}

@@ -1,0 +1,3 @@
+// stderr: tamp: trap: conversion_out_of_range
+// exit: 101
+fn main(){let n=0.0/0.0;print(i32(n));}

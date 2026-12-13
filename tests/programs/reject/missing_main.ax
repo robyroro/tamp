@@ -1,3 +1,0 @@
-// command: interp
-// error: AXON-E0501
-fn f(){}

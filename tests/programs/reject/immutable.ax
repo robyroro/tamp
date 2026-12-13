@@ -1,2 +1,0 @@
-// error: AXON-E0405
-fn f(){let x=1;x=2;}

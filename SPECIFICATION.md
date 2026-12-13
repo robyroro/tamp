@@ -1,4 +1,4 @@
-# AXON language specification, draft 0
+# Tamp language specification, draft 0
 
 Status: **draft 0, unstable.** This document describes the language the
 compiler in this repository implements at version 0.0.0. Anything may change
@@ -10,15 +10,15 @@ diagnostic), *trap* (defined run-time failure, see §6.3).
 
 ## 1. Source text
 
-- A source file is UTF-8 and at most 8 MiB (`AXON-E0001`, `AXON-E0002`).
-- Outside comments, only ASCII is allowed (`AXON-E0102`); other characters
-  that start no token are `AXON-E0101`.
+- A source file is UTF-8 and at most 8 MiB (`TAMP-E0001`, `TAMP-E0002`).
+- Outside comments, only ASCII is allowed (`TAMP-E0102`); other characters
+  that start no token are `TAMP-E0101`.
 - A comment starts with `//` and runs to the end of the line. Comments may
   contain any UTF-8.
 - Whitespace (space, tab, CR, LF) separates tokens and is otherwise
   insignificant. There is no automatic semicolon insertion.
-- A file holds at most 1,000,000 tokens (`AXON-E0208`); expressions and
-  blocks nest at most 128 deep (`AXON-E0205`).
+- A file holds at most 1,000,000 tokens (`TAMP-E0208`); expressions and
+  blocks nest at most 128 deep (`TAMP-E0205`).
 
 ### 1.1 Tokens
 
@@ -31,10 +31,10 @@ punct    = ( ) { } [ ] , ; : = -> ..
 ops      = + - * / % +% -% *% & | ^ << >> ! == != < <= > >= && ||
 ```
 
-Decimal literals other than `0` must not have leading zeros (`AXON-E0104`).
-Literals take no suffixes: `5u8` is an error (`AXON-E0103`); write `u8(5)`. A
+Decimal literals other than `0` must not have leading zeros (`TAMP-E0104`).
+Literals take no suffixes: `5u8` is an error (`TAMP-E0103`); write `u8(5)`. A
 float needs digits on both sides of the point, so `0..n` lexes as a range.
-Integer literal values above 2^64−1 are an error (`AXON-E0105`).
+Integer literal values above 2^64−1 are an error (`TAMP-E0105`).
 
 ## 2. Grammar
 
@@ -81,24 +81,24 @@ There are three tiers, from loosest to tightest:
 
 | tier | operators | rule |
 |---|---|---|
-| logical | `&&`, `\|\|` | `&&` and `\|\|` cannot be mixed without parentheses (`AXON-E0204`) |
-| comparison | `== != < <= > >=` | non-associative: `a<b<c` is an error (`AXON-E0203`) |
+| logical | `&&`, `\|\|` | `&&` and `\|\|` cannot be mixed without parentheses (`TAMP-E0204`) |
+| comparison | `== != < <= > >=` | non-associative: `a<b<c` is an error (`TAMP-E0203`) |
 | arithmetic | see groups | left-associative within one group |
 
 Arithmetic groups: additive `+ - +% -%`, multiplicative `* / % *%`, `&`, `|`,
 `^`, and shift `<< >>`. Operators of different groups cannot appear in one
-chain without parentheses: `a+b*c` is an error (`AXON-E0202`) whose
+chain without parentheses: `a+b*c` is an error (`TAMP-E0202`) whose
 diagnostic offers both groupings as alternative suggestions. There is no
 implicit precedence between groups. Unary operators bind tighter than any
 binary operator, and indexing binds tighter than unary operators.
 
 ### 2.2 Canonical form
 
-`axon fmt` prints the canonical form: no optional whitespace, one function
+`tamp fmt` prints the canonical form: no optional whitespace, one function
 per line, the minimum parentheses needed to preserve the tree. Printing is
 a fixpoint: formatting canonical source returns it unchanged. `--pretty`
 prints an indented layout that parses to the same tree. Comments are not yet
-preserved by the formatter, and `axon fmt` refuses to drop them unless
+preserved by the formatter, and `tamp fmt` refuses to drop them unless
 `--drop-comments` is given.
 
 ## 3. Types
@@ -113,27 +113,27 @@ preserved by the formatter, and `axon fmt` refuses to drop them unless
 | `()` | the unit type: the type of statements and of blocks without a value |
 | never | the type of `return`, `break`, `continue`; converts to any type |
 
-Arrays hold scalars only: no nested arrays (`AXON-E0409`). Arrays cannot be
-returned from functions (`AXON-E0410`). There are no references, pointers,
+Arrays hold scalars only: no nested arrays (`TAMP-E0409`). Arrays cannot be
+returned from functions (`TAMP-E0410`). There are no references, pointers,
 strings, structs, generics or heap allocation in this version.
 
 There are **no implicit conversions**, not even widening ones: an `i32` value
-cannot be used where an `i64` is expected (`AXON-E0401`). Conversions are
+cannot be used where an `i64` is expected (`TAMP-E0401`). Conversions are
 written `T(e)`, §5.4.
 
 ## 4. Names and scopes
 
 - Functions and local variables share one namespace. A name may not be
   declared twice where both are in scope: no shadowing of functions,
-  parameters or enclosing locals (`AXON-E0303`). Sibling blocks may reuse a
+  parameters or enclosing locals (`TAMP-E0303`). Sibling blocks may reuse a
   name.
 - Function order does not matter; functions may be mutually recursive.
   Functions are not values.
 - Type names, `print` and `_` are reserved and cannot name a function or
-  variable (`AXON-E0304`).
+  variable (`TAMP-E0304`).
 - `let` declares an immutable local; `var` a mutable one. Parameters are
   immutable. Only `var` locals and elements of `var` arrays can be assigned
-  (`AXON-E0405`, which suggests `var`).
+  (`TAMP-E0405`, which suggests `var`).
 
 ## 5. Static semantics
 
@@ -151,7 +151,7 @@ takes the type expected by its context, which is one of:
 - `T(...)` with a literal argument (a *typed literal*, §5.4).
 
 With no context, integer literals are `i64` and float literals `f64`. A
-literal that does not fit its type is an error (`AXON-E0402`), including
+literal that does not fit its type is an error (`TAMP-E0402`), including
 float literals that are infinite after rounding; float literals are rounded
 to the nearest value of their type, ties to even.
 
@@ -170,20 +170,20 @@ to the nearest value of their type, ties to even.
 | `< <= > >=` | both the same numeric type | `bool` |
 | `&& \|\|` | `bool` | `bool` |
 
-Arrays cannot be compared (`AXON-E0404`).
+Arrays cannot be compared (`TAMP-E0404`).
 
 ### 5.3 Statements and blocks
 
 - The value of a block is its final expression without `;`; a block without
   one has type `()`, or never if it always diverges.
 - An expression statement must have type `()` or never. Discarding a value
-  is an error (`AXON-E0406`), except a function call's result, which may be
+  is an error (`TAMP-E0406`), except a function call's result, which may be
   discarded.
 - `if` without `else` must have type `()`. With `else`, both branches have
   the same type, or one is never.
 - `while c {..}` and `for x in a..b {..}` have type `()`; their bodies must
   have type `()`. `break` and `continue` must appear inside a loop
-  (`AXON-E0309`).
+  (`TAMP-E0309`).
 - The range of a `for` loop has two operands of the same integer type `T`;
   the loop variable is an immutable `T`.
 - A function with a return type must produce a value of that type on every
@@ -202,20 +202,20 @@ Arrays cannot be compared (`AXON-E0404`).
 | `f32` → `f64` | exact |
 | `T` → `T` | identity |
 
-`bool` converts to and from nothing (`AXON-E0407`). When `e` is a literal,
+`bool` converts to and from nothing (`TAMP-E0407`). When `e` is a literal,
 `T(e)` is a typed literal checked at compile time instead: `u8(300)` is an
 error, not a trap.
 
 ### 5.5 Program entry
 
 A program to be built or run must define `fn main()` or `fn main()->i32`
-(`AXON-E0501`, `AXON-E0502`). `axon check` does not require `main`.
+(`TAMP-E0501`, `TAMP-E0502`). `tamp check` does not require `main`.
 
 ### 5.6 `print`
 
 `print(e)` takes one integer or `bool` argument and writes its decimal value,
 or `true`/`false`, followed by `\n`, to standard output. Printing floats is
-not supported in this version (`AXON-E0411`), because a float format that
+not supported in this version (`TAMP-E0411`), because a float format that
 is deterministic across engines has not been specified yet.
 
 ## 6. Dynamic semantics
@@ -244,7 +244,7 @@ arithmetic shift for signed types and a logical shift for unsigned types.
 
 ### 6.3 Traps
 
-A trap ends the program: the message `axon: trap: <kind>` and a newline are
+A trap ends the program: the message `tamp: trap: <kind>` and a newline are
 written to standard error, and the process exits with status **101**.
 
 | kind | cause |
@@ -272,7 +272,7 @@ because parameters are immutable. Every element access is bounds-checked.
 
 The program runs `main`. If `main` returns an `i32`, that is the exit status
 of the process; otherwise the status is 0. On POSIX systems only the low 8
-bits of the status are visible to the parent; `axon run` and `axon interp`
+bits of the status are visible to the parent; `tamp run` and `tamp interp`
 report the low 8 bits on every platform.
 
 Output written with `print` reaches standard output in program order; it is
@@ -282,12 +282,12 @@ not reordered with respect to the trap message on standard error.
 
 Native programs have no defined behaviour on **stack exhaustion** in this
 version: deep recursion ends when the operating system terminates the
-process (on Windows, status `0xC00000FD`, which `axon run` reports as 253;
-on Unix, a signal, which `axon run` reports as exit 3). Stack probes are
+process (on Windows, status `0xC00000FD`, which `tamp run` reports as 253;
+on Unix, a signal, which `tamp run` reports as exit 3). Stack probes are
 emitted for every frame, so a frame cannot skip over the guard page. The
-reference interpreter (`axon interp`) instead enforces an instruction budget,
-a call-depth limit and a memory budget, and reports `AXON-E0801`,
-`AXON-E0802` or `AXON-E0803` (exit 4).
+reference interpreter (`tamp interp`) instead enforces an instruction budget,
+a call-depth limit and a memory budget, and reports `TAMP-E0801`,
+`TAMP-E0802` or `TAMP-E0803` (exit 4).
 
 ## 7. What is not specified yet
 

@@ -1,0 +1,3 @@
+// error: TAMP-E0302
+fn f(){}
+fn f(){}

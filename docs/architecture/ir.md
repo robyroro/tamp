@@ -1,7 +1,7 @@
 # IR
 
 The IR is the contract between the front end and the two execution engines.
-`axon emit-ir file.ax` prints it.
+`tamp emit-ir file.tamp` prints it.
 
 ```
 fn main() {

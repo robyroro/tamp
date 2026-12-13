@@ -1,6 +1,6 @@
 # Contributing
 
-AXON is at an early stage and the language may change in any way before
+Tamp is at an early stage and the language may change in any way before
 0.1.0. Issues that report bugs, unclear specification text or measurement
 problems are the most useful contributions right now.
 
@@ -17,7 +17,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-`AXON_DIFF_CASES=<n>` and `AXON_DIFF_SEED=<n>` make the differential test
+`TAMP_DIFF_CASES=<n>` and `TAMP_DIFF_SEED=<n>` make the differential test
 run more or different random programs.
 
 ## Changes
@@ -25,7 +25,7 @@ run more or different random programs.
 - Language changes start with the specification: update SPECIFICATION.md in
   the same change as the implementation, and add a decision record in
   docs/decisions for anything with alternatives worth recording.
-- Every new diagnostic gets a code in `axon-diagnostics/src/codes.rs` and a
+- Every new diagnostic gets a code in `tamp-diagnostics/src/codes.rs` and a
   row in docs/specification/diagnostics.md (a test enforces this), and a
   program in tests/programs/reject.
 - Every new runtime behaviour gets a program in tests/programs/run with its

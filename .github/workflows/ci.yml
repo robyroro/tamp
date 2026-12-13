@@ -34,7 +34,7 @@ jobs:
       - run: cargo build --workspace --locked
       - run: cargo test --workspace --locked
       - name: Longer differential run
-        run: cargo test -p axon-cli --test differential --locked
+        run: cargo test -p tamp-cli --test differential --locked
         env:
-          AXON_DIFF_CASES: "200"
-          AXON_DIFF_SEED: "4242"
+          TAMP_DIFF_CASES: "200"
+          TAMP_DIFF_SEED: "4242"

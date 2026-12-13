@@ -1,0 +1,2 @@
+// error: TAMP-E0309
+fn f(){break;}

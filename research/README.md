@@ -10,7 +10,7 @@ data shows.
 1. **Token cost.** Does a syntax designed for compactness reduce the tokens a
    model must read and write for the same program, across tokenizer
    families? (Study 0: [tokenization](tokenization/README.md).)
-2. **Generation accuracy.** Do models write correct AXON more or less often
+2. **Generation accuracy.** Do models write correct Tamp more or less often
    than equivalent Rust, C or Python, given the same instructions? Do the
    grouping rules (no implicit precedence) reduce or increase errors?
 3. **Repair loops.** Do machine-readable diagnostics with alternative

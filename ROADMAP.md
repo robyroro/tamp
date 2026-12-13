@@ -10,7 +10,7 @@ Milestones are ordered; each ends with its tests passing in CI.
 | 3. IR | lowering, verifier, reference interpreter | done |
 | 4. Native code | Cranelift backend, generated runtime, linking | done on Windows; Linux and macOS not yet run |
 | 5. Testing | golden programs, reject corpus, differential testing, determinism | done; fuzzing of the parser with a coverage-guided fuzzer is pending |
-| 6. Tooling | `axon` CLI, JSON diagnostics | done; structural representation (ADR 0008) pending |
+| 6. Tooling | `tamp` CLI, JSON diagnostics | done; structural representation (ADR 0008) pending |
 | 7. Publication | name, license, public repository, CI running | blocked on maintainer decisions |
 | 8. 0.1.0 | criteria below | not started |
 

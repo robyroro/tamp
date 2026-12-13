@@ -1,2 +1,0 @@
-// error: AXON-E0309
-fn f(){break;}

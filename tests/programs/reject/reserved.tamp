@@ -1,0 +1,2 @@
+// error: TAMP-E0304
+fn f(){let print=1;}

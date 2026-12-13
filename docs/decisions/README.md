@@ -15,3 +15,4 @@ superseded; a changed decision gets a new record.
 | [0007](0007-memory-model-v0.md) | Memory model v0: scalars and value arrays only | accepted |
 | [0008](0008-structural-representation.md) | Structural representation and patches | proposed |
 | [0009](0009-licensing.md) | License: MIT OR Apache-2.0 | proposed, pending maintainer decision |
+| [0010](0010-name.md) | Name the language Tamp | accepted |

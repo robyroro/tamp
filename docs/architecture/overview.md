@@ -6,20 +6,20 @@ source ──lex──▶ tokens ──parse──▶ AST ──check──▶ t
                                        ┌─────────────────────────────────┤
                                        ▼                                 ▼
                               reference interpreter               Cranelift backend
-                              (axon interp)                       ──▶ object ──link──▶ executable
+                              (tamp interp)                       ──▶ object ──link──▶ executable
 ```
 
 | crate | responsibility |
 |---|---|
-| `axon-diagnostics` | spans, the diagnostic type, the code registry, human and JSON renderers |
-| `axon-syntax` | lexer, recursive-descent parser, AST, canonical printer |
-| `axon-sema` | name resolution, type checking, typed HIR |
-| `axon-ir` | IR, lowering from HIR, verifier, text printer, reference interpreter |
-| `axon-codegen` | IR to Cranelift, generated runtime, platform linker invocation |
-| `axon-cli` | the `axon` binary |
+| `tamp-diagnostics` | spans, the diagnostic type, the code registry, human and JSON renderers |
+| `tamp-syntax` | lexer, recursive-descent parser, AST, canonical printer |
+| `tamp-sema` | name resolution, type checking, typed HIR |
+| `tamp-ir` | IR, lowering from HIR, verifier, text printer, reference interpreter |
+| `tamp-codegen` | IR to Cranelift, generated runtime, platform linker invocation |
+| `tamp-cli` | the `tamp` binary |
 
-Dependencies point one way, down this table; only `axon-cli` depends on
-`axon-codegen`.
+Dependencies point one way, down this table; only `tamp-cli` depends on
+`tamp-codegen`.
 
 ## Principles
 
@@ -59,7 +59,7 @@ Short-circuit operators become branches. Array-valued expressions are first
 evaluated into fresh locals. Unreachable blocks are removed.
 
 **Verifier.** Checks the IR invariants in [ir.md](ir.md). It runs on every
-compilation; a failure is reported as `AXON-E9901` (internal compiler error).
+compilation; a failure is reported as `TAMP-E9901` (internal compiler error).
 
 **Interpreter.** Executes IR with exact `i128` arithmetic for range checks,
 an instruction budget, a call-depth limit and a memory budget.

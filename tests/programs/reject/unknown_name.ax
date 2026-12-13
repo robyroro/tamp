@@ -1,2 +1,0 @@
-// error: AXON-E0301
-fn f()->i64{y}

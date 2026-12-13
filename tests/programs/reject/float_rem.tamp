@@ -1,0 +1,2 @@
+// error: TAMP-E0404
+fn f(a:f64)->f64{a%a}

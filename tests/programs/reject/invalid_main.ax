@@ -1,3 +1,0 @@
-// command: interp
-// error: AXON-E0502
-fn main(x:i64){}

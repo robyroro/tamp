@@ -12,7 +12,7 @@ always (Swift, Zig's safe modes).
 ## Decision
 
 All of them are **checked in every build mode** and end the program with a
-trap: message `axon: trap: <kind>` on stderr, exit status 101. Wrapping is
+trap: message `tamp: trap: <kind>` on stderr, exit status 101. Wrapping is
 available explicitly with `+% -% *%`. There is no undefined behaviour and no
 build-mode-dependent behaviour.
 

@@ -1,0 +1,25 @@
+[package]
+name = "tamp-cli"
+description = "Command-line driver for the Tamp compiler"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "tamp"
+path = "src/main.rs"
+
+[dependencies]
+tamp-diagnostics.workspace = true
+tamp-syntax.workspace = true
+tamp-sema.workspace = true
+tamp-ir.workspace = true
+tamp-codegen.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

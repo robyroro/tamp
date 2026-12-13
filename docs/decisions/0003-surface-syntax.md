@@ -27,7 +27,7 @@ measurement of generation accuracy. See the study's threats to validity.
 - Familiar keyword-and-infix syntax (`fn`, `let`, `var`, `if`, `while`,
   `for`, `->`, C-family operators).
 - A canonical **compact** layout (no optional whitespace, one function per
-  line) printed by `axon fmt`; a pretty layout exists for people.
+  line) printed by `tamp fmt`; a pretty layout exists for people.
 - No implicit precedence between operator groups, no chained comparisons,
   no mixing of `&&` and `||`: a reader, human or model, never has to recall
   a precedence table, and the compiler offers the groupings as

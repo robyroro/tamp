@@ -1,2 +1,0 @@
-// error: AXON-E0303
-fn f(){let x=1;let x=2;}

@@ -21,65 +21,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
 
 [[package]]
-name = "axon-cli"
-version = "0.0.0"
-dependencies = [
- "axon-codegen",
- "axon-diagnostics",
- "axon-ir",
- "axon-sema",
- "axon-syntax",
- "serde_json",
-]
-
-[[package]]
-name = "axon-codegen"
-version = "0.0.0"
-dependencies = [
- "axon-ir",
- "axon-sema",
- "axon-syntax",
- "cc",
- "cranelift-codegen",
- "cranelift-frontend",
- "cranelift-module",
- "cranelift-native",
- "cranelift-object",
- "target-lexicon",
-]
-
-[[package]]
-name = "axon-diagnostics"
-version = "0.0.0"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "axon-ir"
-version = "0.0.0"
-dependencies = [
- "axon-sema",
- "axon-syntax",
-]
-
-[[package]]
-name = "axon-sema"
-version = "0.0.0"
-dependencies = [
- "axon-diagnostics",
- "axon-syntax",
-]
-
-[[package]]
-name = "axon-syntax"
-version = "0.0.0"
-dependencies = [
- "axon-diagnostics",
-]
-
-[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -502,6 +443,65 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "tamp-cli"
+version = "0.0.0"
+dependencies = [
+ "serde_json",
+ "tamp-codegen",
+ "tamp-diagnostics",
+ "tamp-ir",
+ "tamp-sema",
+ "tamp-syntax",
+]
+
+[[package]]
+name = "tamp-codegen"
+version = "0.0.0"
+dependencies = [
+ "cc",
+ "cranelift-codegen",
+ "cranelift-frontend",
+ "cranelift-module",
+ "cranelift-native",
+ "cranelift-object",
+ "tamp-ir",
+ "tamp-sema",
+ "tamp-syntax",
+ "target-lexicon",
+]
+
+[[package]]
+name = "tamp-diagnostics"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "tamp-ir"
+version = "0.0.0"
+dependencies = [
+ "tamp-sema",
+ "tamp-syntax",
+]
+
+[[package]]
+name = "tamp-sema"
+version = "0.0.0"
+dependencies = [
+ "tamp-diagnostics",
+ "tamp-syntax",
+]
+
+[[package]]
+name = "tamp-syntax"
+version = "0.0.0"
+dependencies = [
+ "tamp-diagnostics",
 ]
 
 [[package]]

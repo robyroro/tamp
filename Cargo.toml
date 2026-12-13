@@ -1,12 +1,12 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/axon-diagnostics",
-    "crates/axon-syntax",
-    "crates/axon-sema",
-    "crates/axon-ir",
-    "crates/axon-codegen",
-    "crates/axon-cli",
+    "crates/tamp-diagnostics",
+    "crates/tamp-syntax",
+    "crates/tamp-sema",
+    "crates/tamp-ir",
+    "crates/tamp-codegen",
+    "crates/tamp-cli",
 ]
 
 [workspace.package]
@@ -20,11 +20,11 @@ publish = false
 authors = ["Robert Vind-Gardoș"]
 
 [workspace.dependencies]
-axon-diagnostics = { path = "crates/axon-diagnostics" }
-axon-syntax = { path = "crates/axon-syntax" }
-axon-sema = { path = "crates/axon-sema" }
-axon-ir = { path = "crates/axon-ir" }
-axon-codegen = { path = "crates/axon-codegen" }
+tamp-diagnostics = { path = "crates/tamp-diagnostics" }
+tamp-syntax = { path = "crates/tamp-syntax" }
+tamp-sema = { path = "crates/tamp-sema" }
+tamp-ir = { path = "crates/tamp-ir" }
+tamp-codegen = { path = "crates/tamp-codegen" }
 
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"

@@ -1,0 +1,5 @@
+// Output written before a trap is preserved.
+// stdout: 9223372036854775807
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn main(){var x=9223372036854775806;while true{x=x+1;print(x);}}

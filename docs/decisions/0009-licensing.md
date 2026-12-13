@@ -19,7 +19,7 @@ Dual license under MIT OR Apache-2.0, the convention of the Rust ecosystem.
 - **Dual licensing** lets each user choose; contributions are accepted under
   both (the usual "inbound = outbound" rule, stated in CONTRIBUTING.md once
   adopted).
-- Programs compiled by AXON are not affected by the compiler's license in
+- Programs compiled by Tamp are not affected by the compiler's license in
   either case: the generated runtime is emitted code, not copied library
   source. This should be stated explicitly in the README once a license is
   chosen.
