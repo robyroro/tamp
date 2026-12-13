@@ -18,12 +18,12 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
-- Overflow-check cost on benchmark 0 is now within 4% of wrapping
-  arithmetic on all five kernels (narrow checks at their own width; range
-  analysis for arithmetic, running totals, bounds and conversions). The
-  larger gap is to `rustc -O3` itself (1.2-2.4 times on wrapping builds):
-  code generation, not checks. A benchmark set beyond five small kernels
-  is needed before more check work.
+- Code generation, guided by benchmark 1 (Tamp 1.00-1.94 times rustc
+  without checks on eight loop programs, 4.33 on recursive calls):
+  loop shape and address computation in inner loops (`matmul`), inlining
+  of small functions (`spectral`, `tak`), and bounding right shifts by
+  constants in range analysis (`crc32`, `lcs`, `hashprobe`). Overflow
+  checks themselves are within 4% of wrapping arithmetic on benchmark 0.
 
 ## Later
 

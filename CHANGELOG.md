@@ -26,3 +26,6 @@ First implementation:
   and reports `TAMP-E9903` if a proof is wrong.
 - The float printer and its tables are included only in executables that
   print a float.
+- Benchmark 1: nine programs in Tamp and Rust (floating point, arrays,
+  hashing, sorting, dynamic programming, recursion) with a harness that
+  also counts the checks range analysis removes.

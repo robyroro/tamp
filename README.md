@@ -93,9 +93,10 @@ process; use `tamp interp` for programs you do not trust
 
 Not in this version: strings, structs, references, heap memory, modules,
 a foreign-function interface. Performance has been
-measured only on five small kernels
-([benchmark 0](research/benchmarks/README.md)), so no general performance
-claims are made.
+measured on five small kernels
+([benchmark 0](research/benchmarks/README.md)) and nine small programs
+([benchmark 1](research/benchmarks/b1/README.md)) on one machine, so no
+general performance claims are made.
 
 ## License
 

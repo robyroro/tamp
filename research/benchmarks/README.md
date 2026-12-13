@@ -1,5 +1,8 @@
 # Benchmark 0: cost of checked arithmetic
 
+(Benchmark 1, a broader set of nine programs against Rust, is in
+[b1/](b1/README.md).)
+
 ## Question
 
 Research question 4: what does Tamp's always-on overflow checking cost in

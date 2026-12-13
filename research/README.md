@@ -33,7 +33,11 @@ data shows.
 - H5: Always-on overflow checks cost little in typical code. *Mixed
   (benchmark 0): no measurable cost in three of five kernels, 39% and 109%
   in the two most arithmetic-dense ones. Checking narrow types at their own
-  width brought the second from 109% to 24%.*
+  width brought the second from 109% to 24%, and range analysis brought
+  all five to within 4% of wrapping arithmetic. Benchmark 1 (nine
+  programs) did not measure Tamp without checks; there, the gap to rustc
+  (1.00-1.94 times on loop programs) comes mostly from code generation
+  and calls.*
 
 ## Method requirements
 
@@ -50,5 +54,7 @@ data shows.
 
 - [benchmarks](benchmarks/README.md): benchmark 0, cost of checked
   arithmetic (research question 4).
+- [benchmarks/b1](benchmarks/b1/README.md): benchmark 1, nine programs
+  in Tamp and Rust.
 - [naming-and-prior-art.md](naming-and-prior-art.md): name conflicts and
   related projects found before choosing a public name.
