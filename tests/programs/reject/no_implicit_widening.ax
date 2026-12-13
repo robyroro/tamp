@@ -1,0 +1,3 @@
+// No implicit conversion between integer types, even widening ones.
+// error: AXON-E0401
+fn f(a:u8)->u16{a}

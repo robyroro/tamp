@@ -29,6 +29,7 @@ dependencies = [
  "axon-ir",
  "axon-sema",
  "axon-syntax",
+ "serde_json",
 ]
 
 [[package]]

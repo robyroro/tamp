@@ -1,0 +1,2 @@
+// error: AXON-E0204
+fn f(a:bool,b:bool,c:bool)->bool{a&&b||c}

@@ -1,0 +1,2 @@
+// error: AXON-E0401
+fn f(a:i32)->i64{a}

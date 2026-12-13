@@ -1,0 +1,19 @@
+// Insertion sort on a local array; arrays are values, so the copy is unchanged.
+// stdout: 1
+// stdout: 2
+// stdout: 3
+// stdout: 4
+// stdout: 5
+// stdout: 8
+// stdout: 9
+// stdout: 4
+fn main(){
+  let orig=[5,9,1,8,2,9,3,4];
+  var a=orig;
+  for i in 1..8{
+    var j=i;
+    while j>0&&a[j-1]>a[j]{let t=a[j];a[j]=a[j-1];a[j-1]=t;j=j-1;}
+  }
+  for i in 0..7{print(a[i]);}
+  print(orig[7]);
+}

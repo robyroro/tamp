@@ -1,0 +1,2 @@
+// error: AXON-E0407
+fn f(a:bool)->i64{i64(a)}

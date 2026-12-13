@@ -1,0 +1,3 @@
+// error: AXON-E0302
+fn f(){}
+fn f(){}

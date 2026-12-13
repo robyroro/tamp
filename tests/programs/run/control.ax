@@ -1,0 +1,12 @@
+// stdout: 13
+// stdout: 0
+// stdout: false
+// stdout: 2
+// stdout: true
+// stdout: 45
+fn f(x:i64)->bool{print(x);x>0}
+fn main(){
+  var s=0;for i in 0..10{if i==2{continue;}if i==6{break;}s=s+i;}print(s);
+  print(f(0)&&f(1));print(f(2)||f(3));
+  var t=0;for i in 0..10{for j in 0..10{if j>i{break;}if j==i{t=t+j;}}}print(t);
+}

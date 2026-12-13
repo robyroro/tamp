@@ -1,0 +1,14 @@
+// stdout: 2
+// stdout: -2
+// stdout: 255
+// stdout: 16777216
+// stdout: 200
+// stdout: -6
+// stdout: true
+fn main(){
+  print(i64(2.9));print(i64(-2.9));print(u8(255.9));
+  print(i64(f32(16777217)));
+  print(i64(u8(200)));
+  print(!i8(5));
+  print(f64(i32(-3))<0.0);
+}

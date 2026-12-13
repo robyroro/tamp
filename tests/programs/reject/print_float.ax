@@ -1,0 +1,2 @@
+// error: AXON-E0411
+fn main(){print(1.5);}

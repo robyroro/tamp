@@ -1,0 +1,2 @@
+// error: AXON-E0404
+fn f(a:bool)->bool{a+a}

@@ -1,0 +1,2 @@
+// error: AXON-E0306
+fn f(x:int){}

@@ -1,0 +1,11 @@
+// 64-bit FNV-1a over the bytes 0..255, using wrapping multiplication.
+// stdout: 4774620800949106213
+// stdout: 250
+// stdout: -128
+fn main(){
+  var h=u64(14695981039346656037);
+  for i in 0..256{h=h^u64(i);h=h*%u64(1099511628211);}
+  print(h);
+  print(u8(200)+%u8(50)+%u8(0));
+  print(i8(127)+%i8(1));
+}

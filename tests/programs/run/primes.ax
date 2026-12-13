@@ -1,0 +1,9 @@
+// Counts primes below 10000 with trial division and with a sieve.
+// stdout: 1229
+// stdout: 1229
+// stdout: 21
+fn is_prime(n:i64)->bool{if n<2{return false;}var i=2;while i*i<=n{if n%i==0{return false;}i=i+1;}true}
+fn count(n:i64)->i64{var c=0;for i in 0..n{if is_prime(i){c=c+1;}}c}
+fn sieve()->i64{var comp=[false;10000];var c=0;for i in 2..10000{if !comp[i]{c=c+1;var j=i*i;while j<10000{comp[j]=true;j=j+i;}}}c}
+fn gcd(a:i64,b:i64)->i64{var x=a;var y=b;while y!=0{let t=x%y;x=y;y=t;}x}
+fn main(){print(count(10000));print(sieve());print(gcd(1071,462));}
