@@ -1,0 +1,37 @@
+// Heapsort of 8192 pseudo-random i64 values, 180 rounds with fresh data,
+// checking the order after each sort.
+fn xs(x:u64)->u64{let a=x^(x<<13);let b=a^(a>>7);b^(b<<17)}
+fn main(){
+  var a:[i64;8192]=[0;8192];
+  var x:u64=88172645463325252;
+  var check=0;
+  for round in 0..180{
+    for i in 0..8192{x=xs(x);a[i]=i64(x>>33);}
+    var start=4096;
+    while start>0{
+      start=start-1;
+      var root=start;
+      while ((2*root)+1)<8192{
+        var child=(2*root)+1;
+        if (child+1)<8192 && a[child]<a[child+1]{child=child+1;}
+        if a[root]<a[child]{let tmp=a[root];a[root]=a[child];a[child]=tmp;root=child;}else{break;}
+      }
+    }
+    var end=8191;
+    while end>0{
+      let tmp=a[end];
+      a[end]=a[0];
+      a[0]=tmp;
+      var root=0;
+      while ((2*root)+1)<end{
+        var child=(2*root)+1;
+        if (child+1)<end && a[child]<a[child+1]{child=child+1;}
+        if a[root]<a[child]{let t2=a[root];a[root]=a[child];a[child]=t2;root=child;}else{break;}
+      }
+      end=end-1;
+    }
+    for i in 1..8192{if a[i-1]>a[i]{print(-1);}}
+    check=check+a[(round*97)%8192];
+  }
+  print(check);
+}

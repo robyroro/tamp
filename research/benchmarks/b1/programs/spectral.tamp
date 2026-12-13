@@ -1,0 +1,19 @@
+// Spectral norm of the infinite matrix A(i,j) = 1/((i+j)(i+j+1)/2+i+1)
+// truncated to 1000x1000, by 10 power iterations; prints the squared
+// norm estimate. A is a function, called 40 million times.
+fn a(i:i64,j:i64)->f64{1.0/f64((((i+j)*((i+j)+1))/2)+(i+1))}
+fn main(){
+  var u:[f64;1000]=[1.0;1000];
+  var v:[f64;1000]=[0.0;1000];
+  var t:[f64;1000]=[0.0;1000];
+  for step in 0..10{
+    for i in 0..1000{var s=0.0;for j in 0..1000{s=s+(a(i,j)*u[j]);}t[i]=s;}
+    for i in 0..1000{var s=0.0;for j in 0..1000{s=s+(a(j,i)*t[j]);}v[i]=s;}
+    for i in 0..1000{var s=0.0;for j in 0..1000{s=s+(a(i,j)*v[j]);}t[i]=s;}
+    for i in 0..1000{var s=0.0;for j in 0..1000{s=s+(a(j,i)*t[j]);}u[i]=s;}
+  }
+  var vbv=0.0;
+  var vv=0.0;
+  for i in 0..1000{vbv=vbv+(u[i]*v[i]);vv=vv+(v[i]*v[i]);}
+  print(vbv/vv);
+}

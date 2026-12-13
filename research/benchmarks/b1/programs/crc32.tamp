@@ -1,0 +1,18 @@
+// Table-driven CRC-32 (IEEE polynomial) over a 64 KiB pseudo-random
+// buffer, 1500 passes continuing one checksum.
+fn main(){
+  var table:[u32;256]=[0;256];
+  for n in 0..256{
+    var c=u32(n);
+    for k in 0..8{if (c&1)==1{c=3988292384^(c>>1);}else{c=c>>1;}}
+    table[n]=c;
+  }
+  var buf:[u8;65536]=[0;65536];
+  var x:u64=99991;
+  for i in 0..65536{x=x^(x<<13);x=x^(x>>7);x=x^(x<<17);buf[i]=u8(x>>56);}
+  var crc:u32=4294967295;
+  for r in 0..1500{
+    for i in 0..65536{crc=table[(crc^u32(buf[i]))&255]^(crc>>8);}
+  }
+  print(crc^4294967295);
+}

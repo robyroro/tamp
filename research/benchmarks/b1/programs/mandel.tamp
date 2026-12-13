@@ -1,0 +1,22 @@
+// Iteration counts of the Mandelbrot set on an 800x1200 grid, at most
+// 200 iterations per point.
+fn main(){
+  var count=0;
+  for py in 0..800{
+    let y0=(f64(py)*0.0025)-1.0;
+    for px in 0..1200{
+      let x0=(f64(px)*0.0025)-2.0;
+      var x=0.0;
+      var y=0.0;
+      var it=0;
+      while it<200 && ((x*x)+(y*y))<=4.0{
+        let xt=((x*x)-(y*y))+x0;
+        y=((2.0*x)*y)+y0;
+        x=xt;
+        it=it+1;
+      }
+      count=count+it;
+    }
+  }
+  print(count);
+}

@@ -1,0 +1,21 @@
+// 2.5 million binary searches for pseudo-random keys in a sorted array of
+// 8192 values.
+fn xs(x:u64)->u64{let a=x^(x<<13);let b=a^(a>>7);b^(b<<17)}
+fn main(){
+  var a:[i64;8192]=[0;8192];
+  for i in 0..8192{a[i]=(i*3)+1;}
+  var x:u64=777;
+  var hits=0;
+  for q in 0..2500000{
+    x=xs(x);
+    let key=i64(x%24600);
+    var lo=0;
+    var hi=8192;
+    while lo<hi{
+      let mid=(lo+hi)/2;
+      if a[mid]<key{lo=mid+1;}else{hi=mid;}
+    }
+    if lo<8192{if a[lo]==key{hits=hits+1;}}
+  }
+  print(hits);
+}

@@ -1,0 +1,22 @@
+// Open-addressing hash table of u64 keys (8192 slots, multiplicative
+// hashing, linear probing): 500 rounds of 6000 inserts, 6000 lookups of
+// present keys and 6000 of (mostly) absent keys.
+fn xs(x:u64)->u64{let a=x^(x<<13);let b=a^(a>>7);b^(b<<17)}
+fn slot(t:[u64;8192],k:u64)->u64{
+  var h=(k*%11400714819323198485)>>51;
+  while t[h]!=0 && t[h]!=k{h=(h+1)&8191;}
+  h
+}
+fn main(){
+  var x:u64=2463534242;
+  var found=0;
+  for round in 0..500{
+    var t:[u64;8192]=[0;8192];
+    let seed=x;
+    for i in 0..6000{x=xs(x);let k=x|1;t[slot(t,k)]=k;}
+    var y=seed;
+    for i in 0..6000{y=xs(y);let k=y|1;if t[slot(t,k)]==k{found=found+1;}}
+    for i in 0..6000{y=xs(y);let k=(y|1)^1234567;if t[slot(t,k)]==k{found=found+1;}}
+  }
+  print(found);
+}

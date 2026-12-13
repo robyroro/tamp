@@ -1,0 +1,25 @@
+// Length of the longest common subsequence of two pseudo-random strings
+// of 3000 symbols from a 4-letter alphabet, by dynamic programming over
+// two rows, 6 rounds with fresh strings.
+fn xs(x:u64)->u64{let a=x^(x<<13);let b=a^(a>>7);b^(b<<17)}
+fn main(){
+  var s1:[u8;3000]=[0;3000];
+  var s2:[u8;3000]=[0;3000];
+  var x:u64=1234567;
+  var total=0;
+  for round in 0..6{
+    for i in 0..3000{x=xs(x);s1[i]=u8(x>>62);x=xs(x);s2[i]=u8(x>>62);}
+    var prev:[i32;3001]=[0;3001];
+    var cur:[i32;3001]=[0;3001];
+    for i in 1..3001{
+      for j in 1..3001{
+        if s1[i-1]==s2[j-1]{cur[j]=prev[j-1]+1;}
+        else if prev[j]>=cur[j-1]{cur[j]=prev[j];}
+        else{cur[j]=cur[j-1];}
+      }
+      prev=cur;
+    }
+    total=total+i64(prev[3000]);
+  }
+  print(total);
+}

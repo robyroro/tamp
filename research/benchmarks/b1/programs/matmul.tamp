@@ -1,0 +1,26 @@
+// 64x64 f64 matrix product, 500 rounds; one input element changes per
+// round so no round repeats the previous one.
+fn main(){
+  var a:[f64;4096]=[0.0;4096];
+  var b:[f64;4096]=[0.0;4096];
+  var c:[f64;4096]=[0.0;4096];
+  for i in 0..64{
+    for j in 0..64{
+      a[(i*64)+j]=f64(((i*7)+(j*3))%17)*0.25;
+      b[(i*64)+j]=f64(((i*5)+(j*11))%13)*0.5;
+    }
+  }
+  var t=0.0;
+  for r in 0..500{
+    b[(r*61)%4096]=b[(r*61)%4096]+1.0;
+    for i in 0..64{
+      for j in 0..64{
+        var s=0.0;
+        for k in 0..64{s=s+(a[(i*64)+k]*b[(k*64)+j]);}
+        c[(i*64)+j]=s;
+      }
+    }
+    t=t+c[(r*67)%4096];
+  }
+  print(t);
+}

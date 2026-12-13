@@ -73,7 +73,8 @@ def cpu_name():
 def environment(tamp):
     commit = run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT).stdout.strip()
     # Earlier result files do not affect what is measured.
-    status = run(["git", "status", "--porcelain", "--", ".", ":!research/benchmarks/results"], cwd=ROOT)
+    status = run(["git", "status", "--porcelain", "--", ".", ":!research/benchmarks/results",
+                  ":!research/benchmarks/b1/results"], cwd=ROOT)
     dirty = status.stdout.strip() != ""
     return {
         "commit_id": commit,
