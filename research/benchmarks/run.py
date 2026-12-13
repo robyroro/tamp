@@ -21,8 +21,8 @@ Usage (from the repository root, after `cargo build --release`):
 
     python -I research/benchmarks/run.py [--runs N] [--programs a,b,...]
 
-Writes research/benchmarks/results/<date>-<host-os>.csv (every run) and
-.md (summary with machine details).
+Writes research/benchmarks/results/<date>-<host-os>-<commit>.csv (every
+run) and .md (summary with machine details).
 """
 
 import argparse
@@ -72,8 +72,11 @@ def cpu_name():
 
 def environment(tamp):
     commit = run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT).stdout.strip()
-    dirty = run(["git", "status", "--porcelain"], cwd=ROOT).stdout.strip() != ""
+    # Earlier result files do not affect what is measured.
+    status = run(["git", "status", "--porcelain", "--", ".", ":!research/benchmarks/results"], cwd=ROOT)
+    dirty = status.stdout.strip() != ""
     return {
+        "commit_id": commit,
         "date": datetime.date.today().isoformat(),
         "os": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "cpu": cpu_name(),
@@ -131,7 +134,9 @@ def main():
                     print(f"{program:8} {v:15} run {i}: {t:.3f}s", flush=True)
 
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-    stem = os.path.join(HERE, "results", f"{env['date']}-{platform.system().lower()}")
+    stem = os.path.join(
+        HERE, "results", f"{env['date']}-{platform.system().lower()}-{env.pop('commit_id')}"
+    )
     with open(stem + ".csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["program", "variant", "run", "seconds"])

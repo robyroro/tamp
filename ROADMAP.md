@@ -20,8 +20,8 @@ Milestones are ordered; each ends with its tests passing in CI.
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
 - Float printing with a specified, engine-independent format.
-- Cheaper overflow checks for 8-, 16- and 32-bit integers (benchmark 0
-  measured 2.1x on a 32-bit multiply-add kernel).
+- Cheaper 64-bit overflow checks in arithmetic-dense loops (benchmark 0:
+  39% on an `i64` multiply-add kernel).
 
 ## Later
 

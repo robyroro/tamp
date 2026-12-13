@@ -34,20 +34,20 @@ loops, which Cranelift would not do.
 [run.py](run.py) builds all variants, checks that they print identical
 output, runs each once as a warm-up and then `--runs` times, interleaving
 variants round-robin, and records whole-process wall time. It writes every
-measurement to `results/<date>-<os>.csv` and a summary with the machine,
-toolchain and commit to `results/<date>-<os>.md`.
+measurement to `results/<date>-<os>-<commit>.csv` and a summary with the
+machine, toolchain and commit to `results/<date>-<os>-<commit>.md`.
 
 ```
 cargo build --release
 python -I research/benchmarks/run.py --runs 7
 ```
 
-## Results (2026-12-13)
+## Run 1 (2026-12-13, commit b62c156)
 
 One machine: AMD Ryzen 5 3600 (6 cores, 12 threads), Windows 11, Tamp at
 commit `b62c156`, rustc 1.97.1. Seven timed runs per variant after a
-warm-up. Full data: [results/2026-12-13-windows.csv](results/2026-12-13-windows.csv);
-summary: [results/2026-12-13-windows.md](results/2026-12-13-windows.md).
+warm-up. Full data: [results/2026-12-13-windows-b62c156.csv](results/2026-12-13-windows-b62c156.csv);
+summary: [results/2026-12-13-windows-b62c156.md](results/2026-12-13-windows-b62c156.md).
 
 Median seconds (min-max):
 
@@ -69,7 +69,7 @@ Ratios of medians:
 | fib | 0.99 | 1.33 | 1.69 |
 | dot_i32 | 2.09 | 1.68 | 2.57 |
 
-## Observations
+## Observations from run 1
 
 1. **Overflow checks cost nothing measurable in three of five kernels**
    (collatz, sieve, fib: within 2%, inside the run-to-run range), where the
@@ -91,6 +91,30 @@ Ratios of medians:
    simpler optimizer (no vectorization, less loop optimization) plus
    Tamp's bounds checks and the per-call stack check, which this benchmark
    does not separate.
+
+## Run 2 (2026-12-13, commit d635e6a): narrow overflow checks
+
+Following observation 2, commit `d635e6a` checks 8-, 16- and 32-bit
+`+ - *` with Cranelift's overflow instructions at the operand's own width
+instead of widening to 64 bits. Same machine, same day, same harness.
+Data: [results/2026-12-13-windows-d635e6a.csv](results/2026-12-13-windows-d635e6a.csv);
+summary: [results/2026-12-13-windows-d635e6a.md](results/2026-12-13-windows-d635e6a.md).
+
+| program | tamp_checked, run 1 → run 2 | checked / wrapping, run 1 → run 2 |
+|---|---|---|
+| collatz | 0.562 → 0.563 | 0.98 → 0.99 |
+| sumsq | 0.297 → 0.301 | 1.39 → 1.39 |
+| sieve | 0.720 → 0.726 | 1.01 → 1.01 |
+| fib | 0.123 → 0.126 | 0.99 → 0.99 |
+| dot_i32 | **0.253 → 0.150** | **2.09 → 1.24** |
+
+The `i32` kernel's checked build got 41% faster, and its overflow-check
+overhead fell from 109% to 24% (Rust's own checks: 68% on the same
+kernel). The `i64` kernels do not use the changed code and moved by 0-2%,
+which is the size of the run-to-run variation. The remaining 39% in
+`sumsq` is with 64-bit overflow-flag checks already, three per iteration;
+reducing it would need the checks themselves to be cheaper (for example
+fewer branches), which this change does not address.
 
 These are measurements of five kernels on one machine, not a general
 performance claim.
