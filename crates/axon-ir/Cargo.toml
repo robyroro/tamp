@@ -1,0 +1,18 @@
+[package]
+name = "axon-ir"
+description = "AXON intermediate representation: lowering, verification, text form and reference interpreter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+axon-sema.workspace = true
+
+[dev-dependencies]
+axon-syntax.workspace = true
+
+[lints]
+workspace = true

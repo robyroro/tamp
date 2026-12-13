@@ -4,6 +4,7 @@ members = [
     "crates/axon-diagnostics",
     "crates/axon-syntax",
     "crates/axon-sema",
+    "crates/axon-ir",
 ]
 
 [workspace.package]
