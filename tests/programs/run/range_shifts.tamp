@@ -1,0 +1,19 @@
+// Values bounded by right shifts by constants: range analysis removes the
+// conversion and bounds checks below; each result is at its limit.
+// stdout: 255
+// stdout: -128
+// stdout: 127
+// stdout: 8191
+// stdout: 65280
+fn main(){
+  let m:u64=18446744073709551615;
+  print(u8(m>>56));
+  let n:i64=-9223372036854775807;
+  print(i8((n-1)>>56));
+  print(i8(9223372036854775807>>56));
+  var a:[i64;8192]=[0;8192];
+  a[m>>51]=8191;
+  print(a[8191]);
+  let b:u8=255;
+  print(u16(u64(b)<<8));
+}

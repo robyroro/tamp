@@ -20,10 +20,9 @@ Milestones are ordered; each ends with its tests passing in CI.
 - A first generation-accuracy experiment (research question 2).
 - Code generation, guided by benchmark 1 (Tamp 1.00-1.94 times rustc
   without checks on eight loop programs, 4.33 on recursive calls):
-  loop shape and address computation in inner loops (`matmul`), inlining
-  of small functions (`spectral`, `tak`), and bounding right shifts by
-  constants in range analysis (`crc32`, `lcs`, `hashprobe`). Overflow
-  checks themselves are within 4% of wrapping arithmetic on benchmark 0.
+  loop shape and address computation in inner loops (`matmul`) and
+  inlining of small functions (`spectral`, `tak`). Overflow checks
+  themselves are within 4% of wrapping arithmetic on benchmark 0.
 
 ## Later
 

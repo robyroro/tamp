@@ -1,0 +1,6 @@
+// `x >> 55` of the largest u64 is 511, which does not fit a u8: the
+// conversion check must stay and trap.
+// stdout: 255
+// stderr: tamp: trap: conversion_out_of_range
+// exit: 101
+fn main(){let m:u64=18446744073709551615;print(u8(m>>56));print(u8(m>>55));}

@@ -113,7 +113,30 @@ Check sites proven unnecessary (proven / all):
    than unknowable values: a right shift by a constant is not bounded, so
    `u8(x >> 56)` in `crc32`, `u8(x >> 62)` in `lcs` and the hash index
    `(k *% c) >> 51` in `hashprobe` keep their checks although their
-   ranges follow from the shift.
+   ranges follow from the shift. (Fixed since; see below.)
+
+## Follow-up: shifts
+
+Range analysis now bounds `<<` and `>>` by their operand and amount
+([experiment, part 3](../experiments/range-analysis/README.md#part-3-shifts-by-known-amounts)).
+Check sites proven unnecessary afterwards (proven / all; changed rows in
+bold):
+
+| program | overflow `+ - *` | array bounds | integer conversions |
+|---|---|---|---|
+| bsearch | 3 / 5 | 2 / 3 | 1 / 1 |
+| **crc32** | 0 / 0 | 4 / 4 | **2 / 2** |
+| **hashprobe** | **1 / 3** | **2 / 5** | 0 / 0 |
+| **heapsort** | 4 / 19 | 8 / 24 | **1 / 1** |
+| **lcs** | 6 / 7 | 13 / 13 | **2 / 2** |
+| mandel | 0 / 2 | 0 / 0 | 0 / 0 |
+| matmul | 19 / 19 | 8 / 8 | 0 / 0 |
+| spectral | 0 / 6 | 12 / 12 | 0 / 0 |
+| tak | 2 / 5 | 0 / 0 | 0 / 0 |
+
+Only `hashprobe`'s new proofs are in its timed loop; it became 2-5%
+faster (old against new compiler, at six code placements). The run 1
+table above was not repeated.
 
 ## Threats to validity
 

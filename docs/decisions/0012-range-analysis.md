@@ -31,9 +31,9 @@ without their check.
 Soundness rules:
 
 - Values the analysis does not model (parameters, call results, array
-  elements, conversions from floats, most bitwise results) get their
-  type's full range. Locals other than parameters also start at the full
-  range.
+  elements, conversions from floats, most bitwise results other than
+  shifts) get their type's full range. Locals other than parameters also
+  start at the full range.
 - A checked operation's result is limited to its type, because execution
   continues only if it did not trap.
 - `branch` on `cmp a b` narrows a local on each edge only when the
@@ -77,11 +77,12 @@ differential test, therefore checks the proofs made for the paths it
 executes. Unit tests cover bounds at each type's limit, stores between a
 comparison and its branch, loops counting down, nested and with
 unknown steps, indices one past either end, signed and unsigned
-conversions, and running totals that end exactly on, or one step past,
-their type's limit; golden tests check the results at the limits in
+conversions, shifts by amounts just large enough or one too small, and
+running totals that end exactly on, or one step past, their type's limit; golden tests check the results at the limits in
 native code at both optimization levels. A differential generator
-(`native_range_code_agrees_with_the_interpreter`) produces running totals
-and loop indices that land just inside, on, or just past their limits.
+(`native_range_code_agrees_with_the_interpreter`) produces running totals,
+loop indices and shifted values that land just inside, on, or just past
+their limits.
 
 ## Alternatives
 

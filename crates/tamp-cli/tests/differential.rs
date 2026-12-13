@@ -517,11 +517,12 @@ fn native_float_code_agrees_with_the_interpreter() {
     eprintln!("differential (float): {cases} programs, {lines} lines printed, {traps} ended in a trap");
 }
 
-/// Random programs aimed at range analysis, one of two kinds: a running
+/// Random programs aimed at range analysis, one of three kinds: a running
 /// total whose final value lands just below, on, or just past its type's
-/// limit, under a `for` loop, a counted `while` loop or nested loops; or
+/// limit, under a `for` loop, a counted `while` loop or nested loops;
 /// array indices taken from a loop counter that may be one off either
-/// end. A wrong
+/// end; or pseudo-random 64-bit values shifted right by amounts that just
+/// fit, or just fail to fit, a narrower type or an array. A wrong
 /// proof would make native code wrap or write out of bounds where the
 /// interpreter traps or reports `TAMP-E9903`.
 fn generate_range(seed: u64) -> String {
@@ -535,6 +536,46 @@ fn generate_range(seed: u64) -> String {
     let t = ty.name;
     let lit = |v: i128| if v < 0 { format!("-{}", -v) } else { v.to_string() };
     let mut out = String::from("fn main(){");
+    if r.chance(30) {
+        let unsigned_src = r.chance(50);
+        let src = if unsigned_src { "u64" } else { "i64" };
+        // An i64 source converts to a signed target (negative values
+        // never fit an unsigned one); a u64 source to either.
+        let narrow = loop {
+            let n = TYPES[r.below(TYPES.len() as u64) as usize];
+            if n.bits < 64 && (unsigned_src || n.signed) {
+                break n;
+            }
+        };
+        // The smallest amount after which every value fits `narrow`; most
+        // programs use it, some one more (fits) or one less (may trap).
+        let fit = 64 - narrow.bits + u32::from(unsigned_src && narrow.signed);
+        let pick = |r: &mut Rng, fit: u32| match r.below(20) {
+            0..=13 => fit,
+            14..=16 => fit + 1,
+            _ => fit - 1,
+        };
+        let sh = pick(&mut r, fit);
+        // `x >> sa` indexes an array of 2^len_bits elements; a signed
+        // value is offset by half the length into 0..len.
+        let len_bits = 1 + r.below(13) as u32;
+        let len = 1u64 << len_bits;
+        let sa = pick(&mut r, 64 - len_bits);
+        let index = if unsigned_src {
+            format!("x>>{sa}")
+        } else {
+            format!("(x>>{sa})+{}", len / 2)
+        };
+        let _ = writeln!(
+            out,
+            "var x:{src}={};var s=0;var a:[i64;{len}]=[0;{len}];\
+             for i in 0..300{{x=(x*%6364136223846793005)+%1442695040888963407;\
+             s=s+%i64({}(x>>{sh}));a[{index}]=a[{index}]+%1;}}print(s);print(a[0]);}}",
+            r.below(1 << 40),
+            narrow.name
+        );
+        return out;
+    }
     if r.chance(35) {
         // Array indices from a counter, possibly one off either end.
         let len = 1 + r.below(64) as i128;

@@ -105,3 +105,64 @@ effects measured here.
 Conclusion: adopted. `sumsq` and `dot_i32` are 14-16% faster when
 checked, `sieve` 10-13% faster in both variants at most placements, the
 rest unchanged.
+
+## Part 3: shifts by known amounts
+
+Benchmark 1 found checks kept on values whose range follows from a right
+shift by a constant: `u8(x >> 56)` in `crc32`, `u8(x >> 62)` in `lcs`, the
+hash index `(k *% c) >> 51` in `hashprobe`. The analysis gave `x >> s` on
+a nonnegative `x` the range of `x` itself, whatever `s` was, and `<<` the
+full range of its type.
+
+Change: an interval for `<<` and `>>` from the four corners (smallest and
+largest operand, smallest and largest shift amount). Only amounts in
+`0..bits` are considered, since the others trap. `>>` is monotone in both
+the operand and the amount, so the corners give its exact range. `<<` drops
+high bits, so its corners are used only if none of them falls outside the
+type; otherwise it keeps the full range.
+
+On benchmark 1 this proves 6 more check sites: one conversion each in
+`crc32` and `heapsort`, two in `lcs`, and in `hashprobe` both table loads
+and the `h + 1` of the probe step `(h + 1) & 8191`. Only `hashprobe`'s are in a timed loop;
+the others are in code that generates input data.
+
+Timing, old (f461b1b) against new compiler, median of 21 interleaved runs
+([results-3-shifts.csv](results-3-shifts.csv)):
+
+```
+python -I research/benchmarks/experiments/range-analysis/run.py OLD NEW --dir research/benchmarks/b1/programs --runs 21 --programs crc32,lcs,hashprobe,heapsort --out results-3-shifts.csv
+```
+
+| program | base (s) | new (s) | new / base |
+|---|---|---|---|
+| crc32 | 0.237 | 0.238 | 1.002 |
+| lcs | 0.220 | 0.220 | 1.003 |
+| hashprobe | 0.174 | 0.168 | 0.962 |
+| heapsort | 0.168 | 0.169 | 1.006 |
+
+The `hashprobe` difference is within the range of code-placement effects,
+so the placement test was run on it (median of 11 runs,
+[results-3-placement.csv](results-3-placement.csv)):
+
+| K | base (s) | new (s) | new / base |
+|---|---|---|---|
+| 0 | 0.190 | 0.181 | 0.954 |
+| 1 | 0.185 | 0.180 | 0.970 |
+| 2 | 0.184 | 0.178 | 0.971 |
+| 3 | 0.185 | 0.180 | 0.973 |
+| 5 | 0.181 | 0.178 | 0.981 |
+| 8 | 0.184 | 0.180 | 0.976 |
+
+The new build is faster at every placement, by 1.9-4.6%.
+
+Correctness: unit tests at the shift limits (an amount one less than
+needed keeps the check; a left shift that can lose bits stays unbounded),
+golden tests `range_shifts` and `trap_range_shift`, and a third kind of
+generated program in the range differential test: pseudo-random 64-bit
+values shifted into a narrower type or used as an array index, by the
+exact amount needed, one more, or one less. 500 programs (seed 10200000)
+agreed between native code and the interpreter; 145 were shift programs,
+of which 122 had a shift-based proven conversion and 127 a proven index.
+
+Conclusion: adopted. `hashprobe` is 2-5% faster; the other programs are
+unchanged, as expected for checks outside their timed loops.

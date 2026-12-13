@@ -29,3 +29,5 @@ First implementation:
 - Benchmark 1: nine programs in Tamp and Rust (floating point, arrays,
   hashing, sorting, dynamic programming, recursion) with a harness that
   also counts the checks range analysis removes.
+- Range analysis bounds the results of `<<` and `>>`, which removes checks
+  on values narrowed or indexed by a shift.

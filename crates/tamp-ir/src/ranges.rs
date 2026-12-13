@@ -123,9 +123,38 @@ fn binary(op: BinOp, t: Type, a: Iv, b: Iv) -> (Iv, bool) {
             };
             ((0, hi), false)
         }
-        BinOp::Shr if a.0 >= 0 => ((0, a.1), false),
+        BinOp::Shl | BinOp::Shr => (shift(op, t, a, b), false),
         _ => (full(t), false),
     }
+}
+
+/// Interval of `a << b` or `a >> b` on type `t`.
+///
+/// Amounts outside `0..bits` trap, so only amounts in that range are
+/// considered (if there are none, the shift always traps and any interval
+/// is sound). For a fixed amount both shifts are monotone in `a`, and for
+/// a fixed `a` they are monotone in the amount, so the extremes are at the
+/// corners. `>>` is arithmetic on signed types and logical on unsigned
+/// ones, which agree on the nonnegative values an unsigned type has. `<<`
+/// drops high bits: its corners are exact only if none fall outside `t`.
+fn shift(op: BinOp, t: Type, a: Iv, b: Iv) -> Iv {
+    let bits = i128::from(t.bits());
+    let (s0, s1) = (b.0.max(0), b.1.min(bits - 1));
+    if s0 > s1 {
+        return full(t);
+    }
+    let corners = [(a.0, s0), (a.0, s1), (a.1, s0), (a.1, s1)];
+    let values: Vec<i128> = if op == BinOp::Shr {
+        corners.iter().map(|&(x, s)| x >> s).collect()
+    } else {
+        // |x| < 2^64 and s < 64, so x * 2^s fits in i128.
+        corners.iter().map(|&(x, s)| x * (1i128 << s)).collect()
+    };
+    let r = (
+        *values.iter().min().expect("four"),
+        *values.iter().max().expect("four"),
+    );
+    if within(r, t) { r } else { full(t) }
 }
 
 fn negate(op: CmpOp) -> CmpOp {
@@ -988,6 +1017,48 @@ mod tests {
         assert_eq!(
             accesses("fn f(x:u16)->i64{let a=[1;256];a[x]}"),
             [("load", false)]
+        );
+    }
+
+    #[test]
+    fn shifts() {
+        // A right shift by a constant bounds the result.
+        assert_eq!(accesses("fn f(x:u64)->u8{u8(x>>56)}"), [("convert", true)]);
+        assert_eq!(accesses("fn f(x:u64)->u8{u8(x>>55)}"), [("convert", false)]);
+        assert_eq!(accesses("fn f(x:i64)->i8{i8(x>>56)}"), [("convert", true)]);
+        assert_eq!(accesses("fn f(x:i64)->i8{i8(x>>55)}"), [("convert", false)]);
+        assert_eq!(
+            accesses("fn f(k:u64)->i64{let t=[0;8192];t[(k*%11400714819323198485)>>51]}"),
+            [("load", true)]
+        );
+        assert_eq!(
+            accesses("fn f(k:u64)->i64{let t=[0;8192];t[(k*%11400714819323198485)>>50]}"),
+            [("load", false)]
+        );
+        // An unknown amount: the smallest one gives the largest result.
+        assert_eq!(
+            accesses("fn f(x:u64,s:u64)->u8{if s>=56{u8(x>>s)}else{0}}"),
+            [("convert", true)]
+        );
+        assert_eq!(accesses("fn f(x:u64,s:u64)->u8{u8(x>>s)}"), [("convert", false)]);
+        // A left shift is bounded only when no bits can be lost. (The
+        // first conversion in each widens and is always proven.)
+        assert_eq!(
+            accesses("fn f(x:u8)->u16{u16(u64(x)<<8)}"),
+            [("convert", true), ("convert", true)]
+        );
+        assert_eq!(
+            accesses("fn f(x:u8)->u16{u16(u64(x)<<9)}"),
+            [("convert", true), ("convert", false)]
+        );
+        assert_eq!(accesses("fn f(x:u64)->u16{u16(x<<8)}"), [("convert", false)]);
+        assert_eq!(
+            accesses("fn f(x:i8)->i16{i16(i64(x)<<8)}"),
+            [("convert", true), ("convert", true)]
+        );
+        assert_eq!(
+            accesses("fn f(x:i8)->i16{i16(i64(x)<<9)}"),
+            [("convert", true), ("convert", false)]
         );
     }
 
