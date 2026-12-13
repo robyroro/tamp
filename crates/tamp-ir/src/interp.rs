@@ -69,6 +69,12 @@ pub enum InterpError {
     FuelExhausted,
     CallDepthExceeded,
     MemoryLimitExceeded,
+    /// An operation that range analysis marked as unable to overflow
+    /// overflowed: a compiler bug, reported instead of a trap.
+    ProofViolated {
+        func: String,
+        op: &'static str,
+    },
     Output(std::io::Error),
 }
 
@@ -204,7 +210,14 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
             })),
             Inst::Unary { dst, op, a } => unary(*op, f.temp_type(*dst), get(fr, *a)).map(Some),
             Inst::Binary { dst, op, a, b } => {
-                binary(*op, f.temp_type(*dst), get(fr, *a), get(fr, *b)).map(Some)
+                let r = binary(*op, f.temp_type(*dst), get(fr, *a), get(fr, *b));
+                if r.is_err() && matches!(op, BinOp::AddProven | BinOp::SubProven | BinOp::MulProven) {
+                    return Err(InterpError::ProofViolated {
+                        func: f.name.clone(),
+                        op: op.name(),
+                    });
+                }
+                r.map(Some)
             }
             Inst::Cmp { op, a, b, .. } => Ok(Some(Value::Bool(compare(*op, get(fr, *a), get(fr, *b))))),
             Inst::Convert { dst, a } => convert(get(fr, *a), f.temp_type(*a), f.temp_type(*dst)).map(Some),
@@ -327,9 +340,9 @@ fn binary(op: BinOp, ty: Type, a: Value, b: Value) -> Result<Value, TrapKind> {
         (Value::Int(x), Value::Int(y)) => {
             let bits = ty.bits() as i128;
             match op {
-                Add => checked(ty, x.checked_add(y)),
-                Sub => checked(ty, x.checked_sub(y)),
-                Mul => checked(ty, x.checked_mul(y)),
+                Add | AddProven => checked(ty, x.checked_add(y)),
+                Sub | SubProven => checked(ty, x.checked_sub(y)),
+                Mul | MulProven => checked(ty, x.checked_mul(y)),
                 Div | Rem => {
                     if y == 0 {
                         return Err(TrapKind::DivisionByZero);

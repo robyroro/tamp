@@ -1,0 +1,6 @@
+// The comparison reads `i` (0), then the block stores MAX into it: the
+// branch must not narrow `i`, and `i+1` must trap.
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn f(x:i64)->i64{var i=x;if i<{i=9223372036854775807;5}{i=i+1;}i}
+fn main(){print(f(0));}

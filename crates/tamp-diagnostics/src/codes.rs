@@ -79,6 +79,7 @@ codes! {
 
     IR_VERIFICATION_FAILED = 9901, "ir_verification_failed";
     CODEGEN_FAILED = 9902, "codegen_failed";
+    RANGE_PROOF_VIOLATED = 9903, "range_proof_violated";
 }
 
 /// Short name of a code, as listed in [`ALL`].

@@ -77,7 +77,8 @@ fn emit_ir_is_deterministic() {
     let a = tamp(&["emit-ir", &p]);
     assert_eq!(a.status, 0);
     assert_eq!(a, tamp(&["emit-ir", &p]));
-    assert!(a.stdout.contains("add.i64"), "{}", a.stdout);
+    // `x` is known to be 1, so range analysis proves `x+2` cannot overflow.
+    assert!(a.stdout.contains("add.proven.i64"), "{}", a.stdout);
 }
 
 #[test]

@@ -236,7 +236,9 @@ fn execute(args: &Args, source: &str, r: &mut Reporter) -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let module = tamp_ir::lower_program(&hir);
+    let mut module = tamp_ir::lower_program(&hir);
+    // Remove overflow checks that cannot fail, then verify the result.
+    tamp_ir::ranges::prove_no_overflow(&mut module);
     if let Err(errs) = tamp_ir::verify::verify_module(&module) {
         let mut d = Diagnostic::error(
             codes::IR_VERIFICATION_FAILED,
@@ -310,6 +312,18 @@ fn interpret(module: &tamp_ir::Module, limits: Limits, r: &mut Reporter) -> Exit
                     ),
                 ),
                 InterpError::NoMain => unreachable!("main is required for interp"),
+                InterpError::ProofViolated { func, op } => {
+                    let d = Diagnostic::error(
+                        codes::RANGE_PROOF_VIOLATED,
+                        Phase::Interpret,
+                        format!(
+                            "internal compiler error: `{op}` in function `{func}` overflowed, \
+                             but range analysis proved it could not"
+                        ),
+                    );
+                    r.report(&[d]);
+                    return ExitCode::from(EXIT_ERRORS);
+                }
                 InterpError::Output(e) => {
                     eprintln!("tamp: cannot write program output: {e}");
                     return ExitCode::from(EXIT_TOOLCHAIN);

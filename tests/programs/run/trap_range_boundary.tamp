@@ -1,0 +1,6 @@
+// `i<=127` lets `i+1` reach 128: the check must stay and trap.
+// stdout: 126
+// stdout: 127
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn main(){var i:i8=125;while i<=127{i=i+1;print(i);}}

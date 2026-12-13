@@ -570,9 +570,10 @@ impl Cx<'_, '_> {
                     (_, false) => self.b.ins().urem(x, y),
                 }
             }
-            BinOp::AddWrap => self.b.ins().iadd(x, y),
-            BinOp::SubWrap => self.b.ins().isub(x, y),
-            BinOp::MulWrap => self.b.ins().imul(x, y),
+            // Proven operations cannot overflow: no check.
+            BinOp::AddWrap | BinOp::AddProven => self.b.ins().iadd(x, y),
+            BinOp::SubWrap | BinOp::SubProven => self.b.ins().isub(x, y),
+            BinOp::MulWrap | BinOp::MulProven => self.b.ins().imul(x, y),
             BinOp::And => self.b.ins().band(x, y),
             BinOp::Or => self.b.ins().bor(x, y),
             BinOp::Xor => self.b.ins().bxor(x, y),

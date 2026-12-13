@@ -169,6 +169,12 @@ pub enum BinOp {
     AddWrap,
     SubWrap,
     MulWrap,
+    /// Checked integer `+ - *` that range analysis (`ranges.rs`) proved
+    /// cannot overflow. Native code omits the check; the interpreter keeps
+    /// it and reports a compiler bug if it fails.
+    AddProven,
+    SubProven,
+    MulProven,
     And,
     Or,
     Xor,
@@ -189,6 +195,9 @@ impl BinOp {
             BinOp::AddWrap => "add.wrap",
             BinOp::SubWrap => "sub.wrap",
             BinOp::MulWrap => "mul.wrap",
+            BinOp::AddProven => "add.proven",
+            BinOp::SubProven => "sub.proven",
+            BinOp::MulProven => "mul.proven",
             BinOp::And => "and",
             BinOp::Or => "or",
             BinOp::Xor => "xor",

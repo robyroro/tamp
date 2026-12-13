@@ -1,0 +1,27 @@
+// Range analysis removes these overflow checks; each result is at or next
+// to its type's limit, so a wrong proof would show here.
+// stdout: 127
+// stdout: 0
+// stdout: 9223372036854775807
+// stdout: 249500250000
+// stdout: 9223372030926249001
+// stdout: 255
+fn sq(x:i64)->i64{if x>=0{if x<=3037000499{x*x}else{0}}else{0}}
+fn main(){
+  var i:i8=0;
+  while i<127{i=i+1;}
+  print(i);
+  var u:u8=255;
+  while u>0{u=u-1;}
+  print(u);
+  var k=9223372036854775800;
+  while k<9223372036854775807{k=k+1;}
+  print(k);
+  var t=0;
+  for a in 0..1000{for b in 0..1000{t=t+%(a*b);}}
+  print(t);
+  print(sq(3037000499));
+  var w:u8=0;
+  for n in 0..255{w=w+1;}
+  print(w);
+}

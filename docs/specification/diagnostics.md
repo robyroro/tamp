@@ -122,6 +122,7 @@ summary line tells them apart. See SPECIFICATION.md §6.6 and docs/cli.md.
 | `TAMP-E0904` | `unsupported_target` | codegen | host target not supported by the backend |
 | `TAMP-E9901` | `ir_verification_failed` | verify | internal error: lowering produced invalid IR |
 | `TAMP-E9902` | `codegen_failed` | codegen | internal error: the backend rejected the IR |
+| `TAMP-E9903` | `range_proof_violated` | interpret | internal error: an overflow check removed by range analysis would have failed (exit 1) |
 
 Codes `E99xx` indicate compiler bugs. Please report them with the input
 program.
