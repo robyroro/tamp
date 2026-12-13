@@ -92,8 +92,10 @@ process; use `tamp interp` for programs you do not trust
 ## Limitations
 
 Not in this version: strings, structs, references, heap memory, modules,
-printing floats, a foreign-function interface. Performance has not been measured, and no
-performance claims are made.
+printing floats, a foreign-function interface. Performance has been
+measured only on five small kernels
+([benchmark 0](research/benchmarks/README.md)), so no general performance
+claims are made.
 
 ## License
 

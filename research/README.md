@@ -30,6 +30,10 @@ data shows.
   of model-written code. *Untested.*
 - H4: JSON diagnostics with edit suggestions reduce repair iterations
   compared with human-format diagnostics. *Untested.*
+- H5: Always-on overflow checks cost little in typical code. *Mixed
+  (benchmark 0): no measurable cost in three of five kernels, 39% and 109%
+  in the two most arithmetic-dense ones, the latter due to how narrow
+  integer types are checked.*
 
 ## Method requirements
 
@@ -44,5 +48,7 @@ data shows.
 
 ## Other notes
 
+- [benchmarks](benchmarks/README.md): benchmark 0, cost of checked
+  arithmetic (research question 4).
 - [naming-and-prior-art.md](naming-and-prior-art.md): name conflicts and
   related projects found before choosing a public name.

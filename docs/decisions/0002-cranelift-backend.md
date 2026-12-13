@@ -26,7 +26,9 @@ tests.
 
 ## Consequences
 
-- Generated code is slower than LLVM's would be on compute-heavy code. This
-  has not been measured yet; no performance claims are made.
+- Generated code is slower than LLVM's on compute-heavy code. Benchmark 0
+  (research/benchmarks) measured Tamp without overflow checks at 1.2-2.6x
+  the run time of rustc `-O3` on five small kernels, which mixes backend
+  and language differences.
 - Linking needs the platform linker (`link.exe` or `cc`). Cranelift does not
   link.

@@ -20,7 +20,8 @@ Milestones are ordered; each ends with its tests passing in CI.
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
 - Float printing with a specified, engine-independent format.
-- Measured cost of checked arithmetic (research question 4).
+- Cheaper overflow checks for 8-, 16- and 32-bit integers (benchmark 0
+  measured 2.1x on a 32-bit multiply-add kernel).
 
 ## Later
 
