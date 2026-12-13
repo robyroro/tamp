@@ -1,0 +1,45 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/axon-diagnostics",
+    "crates/axon-syntax",
+
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+# Cranelift 0.138 requires Rust 1.97.
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/robyroro/axon"
+authors = ["Robert Vind-Gardoș"]
+
+[workspace.dependencies]
+axon-diagnostics = { path = "crates/axon-diagnostics" }
+axon-syntax = { path = "crates/axon-syntax" }
+axon-sema = { path = "crates/axon-sema" }
+axon-ir = { path = "crates/axon-ir" }
+axon-codegen = { path = "crates/axon-codegen" }
+
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+cranelift-codegen = "0.138"
+cranelift-frontend = "0.138"
+cranelift-module = "0.138"
+cranelift-object = "0.138"
+cranelift-native = "0.138"
+target-lexicon = "0.13"
+cc = "1.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"
+
+[profile.release]
+debug = "line-tables-only"
