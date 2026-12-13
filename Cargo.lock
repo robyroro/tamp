@@ -11,6 +11,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "axon-sema"
+version = "0.0.0"
+dependencies = [
+ "axon-diagnostics",
+ "axon-syntax",
+]
+
+[[package]]
 name = "axon-syntax"
 version = "0.0.0"
 dependencies = [
