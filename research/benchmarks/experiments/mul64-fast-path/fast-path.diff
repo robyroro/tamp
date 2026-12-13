@@ -1,0 +1,60 @@
+diff --git a/crates/tamp-codegen/src/emit.rs b/crates/tamp-codegen/src/emit.rs
+index 8572e2c..c80cf4f 100644
+--- a/crates/tamp-codegen/src/emit.rs
++++ b/crates/tamp-codegen/src/emit.rs
+@@ -592,6 +592,9 @@ impl Cx<'_, '_> {
+     /// Checked `+`, `-`, `*`, using Cranelift's overflow instructions at the
+     /// operand's own width.
+     fn checked_arith(&mut self, op: BinOp, t: Type, x: Value, y: Value) -> Value {
++        if op == BinOp::Mul && t.bits() == 64 {
++            return self.checked_mul64(t.is_signed(), x, y);
++        }
+         let (r, of) = match (op, t.is_signed()) {
+             (BinOp::Add, true) => self.b.ins().sadd_overflow(x, y),
+             (BinOp::Add, false) => self.b.ins().uadd_overflow(x, y),
+@@ -605,6 +608,45 @@ impl Cx<'_, '_> {
+         r
+     }
+ 
++    /// Checked 64-bit `*`. When both operands fit in 32 bits (signed or
++    /// unsigned as the type) the product cannot overflow, and a plain
++    /// multiply is used; otherwise an out-of-line block multiplies with
++    /// overflow detection. On x86-64 this matters because Cranelift lowers
++    /// `smul_overflow`/`umul_overflow` to the one-operand, 128-bit-result
++    /// multiply (research/benchmarks, run 3).
++    fn checked_mul64(&mut self, signed: bool, x: Value, y: Value) -> Value {
++        let both = if signed {
++            // x + 2^31 < 2^32 (unsigned) exactly when -2^31 <= x < 2^31.
++            let a = self.b.ins().iadd_imm_s(x, 1 << 31);
++            let b = self.b.ins().iadd_imm_s(y, 1 << 31);
++            self.b.ins().bor(a, b)
++        } else {
++            self.b.ins().bor(x, y)
++        };
++        let high = self.b.ins().ushr_imm_u(both, 32);
++        let (fast, slow, join) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
++        let r = self.b.append_block_param(join, types::I64);
++        self.b.set_cold_block(slow);
++        // Nonzero high bits: an operand needs more than 32 bits.
++        self.b.ins().brif(high, slow, &[], fast, &[]);
++
++        self.b.switch_to_block(fast);
++        let p = self.b.ins().imul(x, y);
++        self.b.ins().jump(join, &[p.into()]);
++
++        self.b.switch_to_block(slow);
++        let (p, of) = if signed {
++            self.b.ins().smul_overflow(x, y)
++        } else {
++            self.b.ins().umul_overflow(x, y)
++        };
++        let tb = self.trap_block(TrapKind::IntegerOverflow);
++        self.b.ins().brif(of, tb, &[], join, &[p.into()]);
++
++        self.b.switch_to_block(join);
++        r
++    }
++
+     fn convert(&mut self, x: Value, from: Type, to: Type) -> Value {
+         if from == to {
+             return x;

@@ -119,6 +119,13 @@ fewer branches), which this change does not address.
 These are measurements of five kernels on one machine, not a general
 performance claim.
 
+## Follow-up experiments
+
+- [experiments/mul64-fast-path](experiments/mul64-fast-path/README.md):
+  splits `sumsq`'s 39% between the add checks (14%) and the multiply check
+  (19%) and tries a 32-bit fast path for checked `i64` multiplication. Not
+  adopted: no gain, and 8% slower when only the multiply is checked.
+
 ## Threats to validity
 
 - Five small kernels, written by the experimenter; they are not

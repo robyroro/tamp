@@ -19,7 +19,9 @@ Milestones are ordered; each ends with its tests passing in CI.
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
 - Cheaper 64-bit overflow checks in arithmetic-dense loops (benchmark 0:
-  39% on an `i64` multiply-add kernel).
+  39% on an `i64` multiply-add kernel). A different multiply lowering did
+  not help (research/benchmarks/experiments/mul64-fast-path); the next
+  candidate is removing checks that range analysis proves cannot fail.
 
 ## Later
 

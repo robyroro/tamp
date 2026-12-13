@@ -1,0 +1,1 @@
+fn main(){var s=0;var i=0;while i<200000000{s=s+%((i*%i)%1000003);i=i+%1;}print(s);}
