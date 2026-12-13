@@ -1,0 +1,22 @@
+[package]
+name = "axon-codegen"
+description = "Native code generation for AXON IR via Cranelift, and system linker invocation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+axon-ir.workspace = true
+cranelift-codegen.workspace = true
+cranelift-frontend.workspace = true
+cranelift-module.workspace = true
+cranelift-object.workspace = true
+cranelift-native.workspace = true
+target-lexicon.workspace = true
+cc.workspace = true
+
+[lints]
+workspace = true
