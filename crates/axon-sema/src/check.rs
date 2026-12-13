@@ -216,15 +216,34 @@ fn array_type(elem: Ty, len: u64, span: Span, diags: &mut Vec<Diagnostic>, func:
     Ty::Array(Box::new(elem), len as u32)
 }
 
-fn is_literal(e: &ast::Expr) -> bool {
+/// Whether `e` is *context-typed*: built only from numeric literals, unary
+/// `-` and `!`, arithmetic and bitwise operators, and blocks or `if`
+/// expressions whose value is context-typed. Such an expression has no type
+/// of its own; it takes one from its context (an annotation, a parameter,
+/// the other operand of a binary operator, the other branch of an `if`)
+/// and defaults to `i64` or `f64` when there is none.
+fn is_context_typed(e: &ast::Expr) -> bool {
+    use ast::BinaryOp as B;
     match &e.kind {
         ExprKind::Int(_) | ExprKind::Float(_) => true,
-        ExprKind::Unary {
-            op: UnaryOp::Neg,
-            operand,
-        } => matches!(operand.kind, ExprKind::Int(_) | ExprKind::Float(_)),
+        ExprKind::Unary { op, operand } => {
+            matches!(op, UnaryOp::Neg | UnaryOp::Not) && is_context_typed(operand)
+        }
+        ExprKind::Binary { op, lhs, rhs } => {
+            !matches!(op, B::Eq | B::Ne | B::Lt | B::Le | B::Gt | B::Ge | B::And | B::Or)
+                && is_context_typed(lhs)
+                && is_context_typed(rhs)
+        }
+        ExprKind::Block(b) => is_context_typed_block(b),
+        ExprKind::If {
+            then, els: Some(els), ..
+        } => is_context_typed_block(then) && is_context_typed(els),
         _ => false,
     }
+}
+
+fn is_context_typed_block(b: &ast::Block) -> bool {
+    b.stmts.is_empty() && b.tail.as_deref().is_some_and(is_context_typed)
 }
 
 struct FnCx<'a> {
@@ -646,7 +665,7 @@ impl FnCx<'_> {
         expected: Option<&Ty>,
     ) -> (hir::Expr, hir::Expr, Ty) {
         let usable = |t: &Ty| (!matches!(t, Ty::Never | Ty::Error)).then(|| t.clone());
-        let (l, r) = if is_literal(lhs) && !is_literal(rhs) {
+        let (l, r) = if is_context_typed(lhs) && !is_context_typed(rhs) {
             let r = self.expr(rhs, expected);
             let hint = usable(&r.ty).or_else(|| expected.cloned());
             (self.expr(lhs, hint.as_ref()), r)
@@ -779,7 +798,20 @@ impl FnCx<'_> {
             ExprKind::If { cond, then, els } => {
                 let c = self.expr(cond, Some(&Ty::Bool));
                 let c = self.coerce(c, &Ty::Bool);
-                let t = self.block(then, expected);
+                // As for binary operands: when there is no expected type and
+                // only the `then` branch is context-typed, the `else` branch
+                // is checked first so that `then` takes its type.
+                let early_else = match els {
+                    Some(e) if expected.is_none() && is_context_typed_block(then) && !is_context_typed(e) => {
+                        Some(self.expr(e, None))
+                    }
+                    _ => None,
+                };
+                let hint = early_else
+                    .as_ref()
+                    .and_then(|x| (!matches!(x.ty, Ty::Never | Ty::Error)).then(|| x.ty.clone()));
+                let t = self.block(then, expected.or(hint.as_ref()));
+                let hint = (!matches!(t.ty, Ty::Never | Ty::Error)).then(|| t.ty.clone());
                 let (ty, els) = match els {
                     None => {
                         if !matches!(t.ty, Ty::Unit | Ty::Never | Ty::Error) {
@@ -798,7 +830,10 @@ impl FnCx<'_> {
                         (Ty::Unit, None)
                     }
                     Some(e) => {
-                        let x = self.expr(e, expected);
+                        let x = match early_else {
+                            Some(x) => x,
+                            None => self.expr(e, expected.or(hint.as_ref())),
+                        };
                         let ty = match (&t.ty, &x.ty) {
                             (Ty::Error, _) | (_, Ty::Error) => Ty::Error,
                             (Ty::Never, b) => b.clone(),

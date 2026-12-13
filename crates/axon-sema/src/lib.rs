@@ -52,6 +52,16 @@ mod tests {
         );
         assert_eq!(check("fn f()->f64{1}"), vec![codes::TYPE_MISMATCH]);
         assert_eq!(check("fn f()->f32{1.0e39}"), vec![codes::LITERAL_OUT_OF_RANGE]);
+        // `if` branches without an expected type: a literal branch takes
+        // the type of the other branch, whichever side it is on.
+        ok("fn f(c:bool,x:i32){print(if c{0}else{x});}");
+        ok("fn f(c:bool,x:i32){print(if c{x}else{0});}");
+        ok("fn f(c:bool,x:u8){print(if c{1}else if c{x}else{2});}");
+        ok("fn f(c:bool){print(if c{1}else{2});}");
+        assert_eq!(
+            check("fn f(c:bool,x:u8){print(if c{256}else{x});}"),
+            vec![codes::LITERAL_OUT_OF_RANGE]
+        );
     }
 
     #[test]
