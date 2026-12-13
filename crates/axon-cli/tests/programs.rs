@@ -1,12 +1,13 @@
-//! Golden-program tests: every program under tests/programs/run is executed
-//! by the reference interpreter and as a native executable, and both must
-//! produce the stdout, stderr and exit status recorded in its header.
+//! Golden-program tests: every program under tests/programs/run and
+//! examples/ is executed by the reference interpreter and as a native
+//! executable, and both must produce the stdout, stderr and exit status
+//! recorded in its header.
 //! Every program under tests/programs/reject must fail with exactly the
 //! error codes recorded in its header.
 
 mod common;
 
-use common::{axon, directives, programs};
+use common::{axon, directives, programs, runnable};
 use std::collections::BTreeSet;
 
 fn expected(source: &str) -> (String, String, i32) {
@@ -28,7 +29,7 @@ fn expected(source: &str) -> (String, String, i32) {
 #[test]
 fn run_programs_match_expectations_in_both_engines() {
     let mut failures = Vec::new();
-    for path in programs("run") {
+    for path in runnable() {
         let source = std::fs::read_to_string(&path).unwrap();
         let (stdout, stderr, exit) = expected(&source);
         let p = path.to_str().unwrap();
@@ -47,7 +48,7 @@ fn run_programs_match_expectations_in_both_engines() {
 
 #[test]
 fn run_programs_are_unchanged_by_optimization_level() {
-    for path in programs("run") {
+    for path in runnable() {
         let p = path.to_str().unwrap();
         assert_eq!(axon(&["run", p]), axon(&["run", "-O0", p]), "{p}");
     }
@@ -198,7 +199,7 @@ fn suggestions_address_their_diagnostic() {
 #[test]
 fn formatter_output_is_a_fixpoint_and_checks() {
     let dir = common::temp_dir("fmt");
-    for path in programs("run") {
+    for path in runnable() {
         let p = path.to_str().unwrap();
         for style in [None, Some("--pretty")] {
             let mut args = vec!["fmt", "--drop-comments", p];

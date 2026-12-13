@@ -31,7 +31,18 @@ pub fn repo_root() -> PathBuf {
 
 /// Lists the `.ax` files of a directory under tests/programs, sorted.
 pub fn programs(kind: &str) -> Vec<PathBuf> {
-    let dir = repo_root().join("tests/programs").join(kind);
+    programs_in(&format!("tests/programs/{kind}"))
+}
+
+/// Programs with recorded expectations: tests/programs/run and examples.
+pub fn runnable() -> Vec<PathBuf> {
+    let mut v = programs("run");
+    v.extend(programs_in("examples"));
+    v
+}
+
+fn programs_in(rel: &str) -> Vec<PathBuf> {
+    let dir = repo_root().join(rel);
     let mut v: Vec<PathBuf> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("read {}: {e}", dir.display()))
         .map(|e| e.expect("dir entry").path())

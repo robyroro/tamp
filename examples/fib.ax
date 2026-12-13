@@ -1,0 +1,6 @@
+// Recursive and iterative Fibonacci.
+// stdout: 6765
+// stdout: 12586269025
+fn fib(n:i64)->i64{if n<2{n}else{fib(n-1)+fib(n-2)}}
+fn fib_iter(n:i64)->i64{var a=0;var b=1;for i in 0..n{let t=a+b;a=b;b=t;}a}
+fn main(){print(fib(20));print(fib_iter(50));}

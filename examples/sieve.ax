@@ -1,0 +1,19 @@
+// Sieve of Eratosthenes: prints the number of primes below 1000 and the
+// largest of them.
+// stdout: 168
+// stdout: 997
+fn main(){
+  var composite=[false;1000];
+  var count=0;
+  var last=0;
+  for i in 2..1000{
+    if !composite[i]{
+      count=count+1;
+      last=i;
+      var j=i*i;
+      while j<1000{composite[j]=true;j=j+i;}
+    }
+  }
+  print(count);
+  print(last);
+}
