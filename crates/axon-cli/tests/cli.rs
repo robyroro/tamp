@@ -61,6 +61,14 @@ fn interpreter_limits_exit_4() {
     let r = axon(&["interp", "--max-call-depth", "50", "--diagnostics=json", &p]);
     assert_eq!(r.status, 4);
     assert!(r.stderr.contains("AXON-E0802"), "{}", r.stderr);
+
+    let p = write(
+        "big",
+        "fn f(n:i64)->i64{let a=[n;8192];f(a[0]+1)}fn main(){print(f(0));}",
+    );
+    let r = axon(&["interp", "--max-memory", "100000000", "--diagnostics=json", &p]);
+    assert_eq!(r.status, 4);
+    assert!(r.stderr.contains("AXON-E0803"), "{}", r.stderr);
 }
 
 #[test]

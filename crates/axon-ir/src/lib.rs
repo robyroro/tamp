@@ -235,6 +235,20 @@ mod tests {
             &mut Vec::new(),
         );
         assert!(matches!(r, Err(InterpError::CallDepthExceeded)));
+        // A recursive function with a 64 KiB array would need gigabytes at
+        // the default call depth; the memory budget stops it first.
+        let m = compile("fn f(n:i64)->i64{let a=[n;8192];f(a[0]+1)}fn main(){print(f(0));}");
+        let r = run(&m, Limits::default(), &mut Vec::new());
+        assert!(matches!(r, Err(InterpError::MemoryLimitExceeded)));
+        let r = run(
+            &m,
+            Limits {
+                max_memory: 1024,
+                ..Limits::default()
+            },
+            &mut Vec::new(),
+        );
+        assert!(matches!(r, Err(InterpError::MemoryLimitExceeded)));
     }
 
     #[test]

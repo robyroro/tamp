@@ -70,6 +70,7 @@ codes! {
 
     FUEL_EXHAUSTED = 801, "fuel_exhausted";
     CALL_DEPTH_EXCEEDED = 802, "call_depth_exceeded";
+    MEMORY_LIMIT_EXCEEDED = 803, "memory_limit_exceeded";
 
     LINKER_NOT_FOUND = 901, "linker_not_found";
     LINKER_FAILED = 902, "linker_failed";

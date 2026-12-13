@@ -68,9 +68,11 @@ still fail to compile for an unrelated reason.
 | 1 | the program has errors (any diagnostic of severity `error`) |
 | 2 | invalid command-line usage, or the input file cannot be read |
 | 3 | toolchain failure (no linker, linker error, cannot write output) |
+| 4 | `axon interp` stopped at a limit: instructions, call depth or memory (`AXON-E0801`, `AXON-E0802`, `AXON-E0803`) |
 
 `axon run` and `axon interp` exit with the program's own status when
-compilation succeeds; see SPECIFICATION.md, "Program execution".
+compilation succeeds, so their exit codes overlap with the ones above; the
+summary line tells them apart. See SPECIFICATION.md §6.6 and docs/cli.md.
 
 ## Codes
 
@@ -113,6 +115,7 @@ compilation succeeds; see SPECIFICATION.md, "Program execution".
 | `AXON-E0502` | `invalid_main` | type | `main` with parameters or a return type other than `i32` |
 | `AXON-E0801` | `fuel_exhausted` | interpret | interpreter instruction budget exhausted |
 | `AXON-E0802` | `call_depth_exceeded` | interpret | interpreter call depth limit exceeded |
+| `AXON-E0803` | `memory_limit_exceeded` | interpret | the interpreter's memory budget for active frames was exceeded |
 | `AXON-E0901` | `linker_not_found` | link | no system linker found |
 | `AXON-E0902` | `linker_failed` | link | the system linker reported an error |
 | `AXON-E0903` | `output_io` | link | object or executable could not be written |

@@ -18,7 +18,8 @@ commands:
   emit-ir   print the verified IR
   build     compile to a native executable (-o <path>)
   run       build to a temporary executable and run it (not sandboxed)
-  interp    run with the reference interpreter (--fuel <n>, --max-call-depth <n>)
+  interp    run with the reference interpreter
+            (--fuel <n>, --max-call-depth <n>, --max-memory <bytes>)
 
 options:
   --diagnostics=human|json   diagnostic format on stderr (default: human)
@@ -74,6 +75,12 @@ fn parse_args(raw: Vec<String>) -> Result<Args, String> {
             "--fuel" => {
                 let v = it.next().ok_or("--fuel needs a number")?;
                 limits.fuel = v.parse().map_err(|_| format!("invalid --fuel value `{v}`"))?;
+            }
+            "--max-memory" => {
+                let v = it.next().ok_or("--max-memory needs a number of bytes")?;
+                limits.max_memory = v
+                    .parse()
+                    .map_err(|_| format!("invalid --max-memory value `{v}`"))?;
             }
             "--max-call-depth" => {
                 let v = it.next().ok_or("--max-call-depth needs a number")?;
@@ -294,6 +301,13 @@ fn interpret(module: &axon_ir::Module, limits: Limits, r: &mut Reporter) -> Exit
                 InterpError::CallDepthExceeded => (
                     codes::CALL_DEPTH_EXCEEDED,
                     format!("call depth limit of {} exceeded", limits.max_call_depth),
+                ),
+                InterpError::MemoryLimitExceeded => (
+                    codes::MEMORY_LIMIT_EXCEEDED,
+                    format!(
+                        "memory budget of {} bytes for active frames exceeded",
+                        limits.max_memory
+                    ),
                 ),
                 InterpError::NoMain => unreachable!("main is required for interp"),
                 InterpError::Output(e) => {

@@ -2,9 +2,10 @@
 //!
 //! The interpreter defines the observable behaviour that native code must
 //! reproduce: stdout bytes, exit status and trap kind. It runs in-process
-//! with an instruction budget and a call-depth limit, and uses an explicit
-//! frame stack, so untrusted programs cannot exhaust the host stack. It
-//! performs no I/O other than writing to the supplied output.
+//! with an instruction budget, a call-depth limit and a memory budget, and
+//! uses an explicit frame stack, so untrusted programs cannot exhaust the
+//! host stack or allocate without bound. It performs no I/O other than
+//! writing to the supplied output. Locals start zeroed.
 
 use crate::ir::*;
 use std::io::Write;
@@ -39,6 +40,10 @@ pub struct Limits {
     pub fuel: u64,
     /// Maximum number of simultaneously active calls, including `main`.
     pub max_call_depth: usize,
+    /// Maximum host memory, in bytes, used by all active frames together
+    /// (locals, array contents and temporaries as the interpreter stores
+    /// them, which is larger than their native size).
+    pub max_memory: usize,
 }
 
 impl Default for Limits {
@@ -46,6 +51,7 @@ impl Default for Limits {
         Limits {
             fuel: 10_000_000_000,
             max_call_depth: 100_000,
+            max_memory: 512 * 1024 * 1024,
         }
     }
 }
@@ -62,6 +68,7 @@ pub enum InterpError {
     NoMain,
     FuelExhausted,
     CallDepthExceeded,
+    MemoryLimitExceeded,
     Output(std::io::Error),
 }
 
@@ -79,6 +86,8 @@ struct Frame {
     temps: Vec<Option<Value>>,
     /// Temporary in the caller that receives the return value.
     ret_to: Option<Temp>,
+    /// Host bytes charged against [`Limits::max_memory`].
+    bytes: usize,
 }
 
 fn zero(t: Type) -> Value {
@@ -90,12 +99,29 @@ fn zero(t: Type) -> Value {
     }
 }
 
-fn new_frame(f: &Function, func: usize, ret_to: Option<Temp>) -> Frame {
+/// Host bytes a frame for `f` occupies, computed before allocating it.
+fn frame_bytes(f: &Function) -> usize {
+    use std::mem::size_of;
+    let elems: usize = f
+        .locals
+        .iter()
+        .map(|l| match l {
+            LocalType::Scalar(_) => 0,
+            LocalType::Array(_, n) => *n as usize,
+        })
+        .sum();
+    size_of::<Frame>()
+        + f.locals.len() * size_of::<Slot>()
+        + elems * size_of::<Value>()
+        + f.temps.len() * size_of::<Option<Value>>()
+}
+
+fn new_frame(f: &Function, func: usize, ret_to: Option<Temp>, bytes: usize) -> Frame {
     let locals = f
         .locals
         .iter()
         .map(|l| match l {
-            LocalType::Scalar(_) => Slot::Scalar(None),
+            LocalType::Scalar(t) => Slot::Scalar(Some(zero(*t))),
             LocalType::Array(t, n) => Slot::Array(vec![zero(*t); *n as usize]),
         })
         .collect();
@@ -106,6 +132,7 @@ fn new_frame(f: &Function, func: usize, ret_to: Option<Temp>) -> Frame {
         locals,
         temps: vec![None; f.temps.len()],
         ret_to,
+        bytes,
     }
 }
 
@@ -113,7 +140,12 @@ fn new_frame(f: &Function, func: usize, ret_to: Option<Temp>) -> Frame {
 pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, InterpError> {
     let main = m.main.ok_or(InterpError::NoMain)?;
     let mut fuel = limits.fuel;
-    let mut stack = vec![new_frame(&m.funcs[main.0 as usize], main.0 as usize, None)];
+    let main_fn = &m.funcs[main.0 as usize];
+    let mut memory = frame_bytes(main_fn);
+    if memory > limits.max_memory {
+        return Err(InterpError::MemoryLimitExceeded);
+    }
+    let mut stack = vec![new_frame(main_fn, main.0 as usize, None, memory)];
 
     loop {
         if fuel == 0 {
@@ -139,6 +171,7 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
                 Terminator::Return(v) => {
                     let value = v.map(|t| fr.temps[t.0 as usize].expect("verified"));
                     let ret_to = fr.ret_to;
+                    memory -= fr.bytes;
                     stack.pop();
                     match stack.last_mut() {
                         Some(caller) => {
@@ -176,7 +209,7 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
             Inst::Cmp { op, a, b, .. } => Ok(Some(Value::Bool(compare(*op, get(fr, *a), get(fr, *b))))),
             Inst::Convert { dst, a } => convert(get(fr, *a), f.temp_type(*a), f.temp_type(*dst)).map(Some),
             Inst::Load { local, .. } => match &fr.locals[local.0 as usize] {
-                Slot::Scalar(v) => Ok(Some(v.expect("locals are initialized before use"))),
+                Slot::Scalar(v) => Ok(Some(v.expect("scalar locals always hold a value"))),
                 Slot::Array(_) => unreachable!("verified: scalar load"),
             },
             Inst::Store { local, value } => {
@@ -234,7 +267,12 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
                     return Err(InterpError::CallDepthExceeded);
                 }
                 let callee = &m.funcs[func.0 as usize];
-                let mut frame = new_frame(callee, func.0 as usize, *dst);
+                let bytes = frame_bytes(callee);
+                if bytes > limits.max_memory - memory {
+                    return Err(InterpError::MemoryLimitExceeded);
+                }
+                memory += bytes;
+                let mut frame = new_frame(callee, func.0 as usize, *dst, bytes);
                 for (k, a) in args.iter().enumerate() {
                     frame.locals[k] = match a {
                         Arg::Temp(t) => Slot::Scalar(Some(get(fr, *t))),
