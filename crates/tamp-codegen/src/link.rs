@@ -66,6 +66,8 @@ fn linker_command(object: &Path, exe: &Path) -> Result<Command, LinkError> {
     let mut cmd = tool.to_command();
     cmd.arg("/NOLOGO")
         .arg("/SUBSYSTEM:CONSOLE")
+        // 8 MiB stack: the 4 MiB budget of runtime::STACK_BUDGET plus headroom.
+        .arg("/STACK:8388608")
         .arg("/OPT:REF")
         .arg(format!("/OUT:{}", exe.display()))
         .arg(object)

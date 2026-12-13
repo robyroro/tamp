@@ -20,8 +20,6 @@ Milestones are ordered; each ends with its tests passing in CI.
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
 - Float printing with a specified, engine-independent format.
-- Defined behaviour on stack exhaustion, or an explicit statement that it
-  stays out of scope for 0.1.0.
 - Measured cost of checked arithmetic (research question 4).
 
 ## Later

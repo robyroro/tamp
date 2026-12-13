@@ -111,3 +111,47 @@ fn errors_in_several_functions_are_all_reported() {
         assert!(r.stderr.contains(code), "missing {code}:\n{}", r.stderr);
     }
 }
+
+/// Native code traps with `stack_overflow` instead of crashing when the
+/// stack budget runs out; the interpreter reports its call-depth limit.
+#[test]
+fn stack_exhaustion_is_a_trap_in_native_code() {
+    let deep = write(
+        "deep",
+        "fn f(n:i64)->i64{if n==0{0}else{f(n-1)+1}}fn main(){print(f(100000000));}",
+    );
+    for opt in [None, Some("-O0")] {
+        let mut args = vec!["run"];
+        args.extend(opt);
+        args.push(&deep);
+        let r = tamp(&args);
+        assert_eq!(
+            (r.status, r.stderr.as_str()),
+            (101, "tamp: trap: stack_overflow\n"),
+            "{opt:?}"
+        );
+    }
+    assert_eq!(tamp(&["interp", &deep]).status, 4);
+
+    // A frame larger than the whole budget traps before it is allocated.
+    let arrays: String = (0..70).map(|i| format!("let a{i}=[1;8192];")).collect();
+    let huge = write(
+        "huge",
+        &format!("fn g()->i64{{{arrays}a0[0]+a69[1]}}fn main(){{print(1);print(g());}}"),
+    );
+    let r = tamp(&["run", &huge]);
+    assert_eq!(
+        (r.status, r.stdout.as_str(), r.stderr.as_str()),
+        (101, "1\n", "tamp: trap: stack_overflow\n")
+    );
+
+    // Moderate recursion is unaffected.
+    let ok = write(
+        "moderate",
+        "fn f(n:i64)->i64{if n==0{0}else{f(n-1)+1}}fn main(){print(f(20000));}",
+    );
+    for engine in ["run", "interp"] {
+        let r = tamp(&[engine, &ok]);
+        assert_eq!((r.status, r.stdout.as_str()), (0, "20000\n"), "{engine}");
+    }
+}

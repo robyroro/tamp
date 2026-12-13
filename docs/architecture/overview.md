@@ -73,6 +73,12 @@ write-all loop, trap stubs, and the C `main` symbol. The object imports
 `write` (`_write` on Windows), `exit`, `memcpy`, `memset` and, on Windows,
 `_setmode`, and is linked against the platform C runtime.
 
+Before every call the caller compares the stack pointer with a limit that C
+`main` records at entry (4 MiB below its own stack pointer) plus a
+conservative estimate of the callee's frame, and traps with
+`stack_overflow` if the frame would not fit. This is the one trap the
+interpreter never raises; it has its own limits instead.
+
 ## Why an interpreter as oracle
 
 The interpreter is small and written for clarity, not speed. It is the

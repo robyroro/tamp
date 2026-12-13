@@ -12,3 +12,5 @@ First implementation:
   JSON Lines diagnostics.
 - Tokenization study 0 on two tokenizer families.
 - Licensed under MIT OR Apache-2.0.
+- Native stack exhaustion is a `stack_overflow` trap (4 MiB budget checked
+  before every call) instead of a crash.

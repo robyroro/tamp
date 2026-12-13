@@ -92,8 +92,7 @@ process; use `tamp interp` for programs you do not trust
 ## Limitations
 
 Not in this version: strings, structs, references, heap memory, modules,
-printing floats, a foreign-function interface. Native programs do not handle
-stack exhaustion gracefully. Performance has not been measured, and no
+printing floats, a foreign-function interface. Performance has not been measured, and no
 performance claims are made.
 
 ## License

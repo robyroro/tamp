@@ -25,8 +25,9 @@ See docs/decisions/0007-memory-model-v0.md. In short: all array accesses are
 bounds-checked, there are no pointers, and integer errors trap. This is a
 design property backed by tests (golden programs and differential testing
 against the interpreter), not a formal proof, and it does not extend to
-Cranelift, the linker or the C runtime. Native stack exhaustion is not
-handled gracefully.
+Cranelift, the linker or the C runtime. Running out of the 4 MiB stack
+budget is a `stack_overflow` trap, provided the operating system gives the
+process its usual 8 MiB main-thread stack (SPECIFICATION.md §6.7).
 
 ## Dependencies
 

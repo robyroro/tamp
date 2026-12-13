@@ -232,15 +232,20 @@ pub enum TrapKind {
     ShiftOutOfRange = 3,
     ConversionOutOfRange = 4,
     IndexOutOfBounds = 5,
+    /// The native stack budget would be exceeded by a call. Native code
+    /// only: the interpreter reports its own call-depth and memory limits
+    /// instead (SPECIFICATION.md §6.7).
+    StackOverflow = 6,
 }
 
 impl TrapKind {
-    pub const ALL: [TrapKind; 5] = [
+    pub const ALL: [TrapKind; 6] = [
         TrapKind::IntegerOverflow,
         TrapKind::DivisionByZero,
         TrapKind::ShiftOutOfRange,
         TrapKind::ConversionOutOfRange,
         TrapKind::IndexOutOfBounds,
+        TrapKind::StackOverflow,
     ];
 
     pub fn name(self) -> &'static str {
@@ -250,6 +255,7 @@ impl TrapKind {
             TrapKind::ShiftOutOfRange => "shift_out_of_range",
             TrapKind::ConversionOutOfRange => "conversion_out_of_range",
             TrapKind::IndexOutOfBounds => "index_out_of_bounds",
+            TrapKind::StackOverflow => "stack_overflow",
         }
     }
 

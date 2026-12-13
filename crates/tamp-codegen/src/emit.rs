@@ -41,6 +41,39 @@ pub(crate) fn to_ptr(b: &mut FunctionBuilder, ptr_ty: types::Type, v: Value) -> 
     }
 }
 
+/// Upper estimate of the stack a call to `f` needs, used by the stack check
+/// in the caller: array locals, 16 bytes per scalar local and temporary
+/// (registers and spill slots), and a fixed allowance for the frame
+/// header and saved registers. Spill space not covered here is absorbed by
+/// the headroom between the stack budget and the real stack size.
+pub(crate) fn frame_estimate(f: &air::Function) -> u64 {
+    let mut bytes = 4096 + 16 * f.temps.len() as u64;
+    for (i, l) in f.locals.iter().enumerate() {
+        bytes += match l {
+            LocalType::Array(t, n) if i >= f.param_count as usize => u64::from(t.bytes() * n),
+            _ => 16,
+        };
+    }
+    bytes
+}
+
+/// Emits `sp < limit + needed`: true when a call needing `needed` bytes of
+/// stack would go below the budget recorded by the entry point.
+pub(crate) fn stack_exhausted(
+    b: &mut FunctionBuilder,
+    obj: &mut ObjectModule,
+    rt: &Runtime,
+    needed: u64,
+) -> Value {
+    let ptr_ty = obj.target_config().pointer_type();
+    let g = obj.declare_data_in_func(rt.stack_limit, b.func);
+    let addr = b.ins().symbol_value(ptr_ty, g);
+    let limit = b.ins().load(ptr_ty, MemFlagsData::trusted(), addr, 0);
+    let floor = b.ins().iadd_imm_s(limit, needed as i64);
+    let sp = b.ins().get_stack_pointer(ptr_ty);
+    b.ins().icmp(IntCC::UnsignedLessThan, sp, floor)
+}
+
 fn symbol(name: &str) -> String {
     format!("__tamp_fn_{name}")
 }
@@ -83,6 +116,7 @@ struct Cx<'a, 'b> {
     obj: &'a mut ObjectModule,
     f: &'a air::Function,
     funcs: &'a [FuncId],
+    frames: &'a [u64],
     rt: &'a Runtime,
     b: FunctionBuilder<'b>,
     ptr: types::Type,
@@ -95,6 +129,7 @@ pub(crate) fn define_function(
     obj: &mut ObjectModule,
     f: &air::Function,
     funcs: &[FuncId],
+    frames: &[u64],
     id: FuncId,
     rt: &Runtime,
 ) -> Result<(), CodegenError> {
@@ -111,6 +146,7 @@ pub(crate) fn define_function(
             obj,
             f,
             funcs,
+            frames,
             rt,
             b,
             ptr,
@@ -426,6 +462,9 @@ impl Cx<'_, '_> {
             }
             Inst::FillArray { array, value } => self.fill(*array, *value),
             Inst::Call { dst, func, args } => {
+                let needed = self.frames[func.0 as usize];
+                let over = stack_exhausted(&mut self.b, self.obj, self.rt, needed);
+                self.trap_if(over, TrapKind::StackOverflow);
                 let mut vals = Vec::new();
                 for a in args {
                     vals.push(match a {

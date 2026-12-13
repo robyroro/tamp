@@ -85,10 +85,11 @@ pub fn compile_object(m: &Module, opt: OptLevel) -> Result<Vec<u8>, CodegenError
 
     let rt = runtime::Runtime::declare(&mut obj)?;
     let funcs = emit::declare_functions(&mut obj, m)?;
+    let frames: Vec<u64> = m.funcs.iter().map(emit::frame_estimate).collect();
     for (i, f) in m.funcs.iter().enumerate() {
-        emit::define_function(&mut obj, f, &funcs, funcs[i], &rt)?;
+        emit::define_function(&mut obj, f, &funcs, &frames, funcs[i], &rt)?;
     }
-    rt.define(&mut obj, m, &funcs)?;
+    rt.define(&mut obj, m, &funcs, &frames)?;
     let product = obj.finish();
     product.emit().map_err(backend)
 }

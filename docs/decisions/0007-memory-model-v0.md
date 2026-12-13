@@ -18,8 +18,9 @@ is a property of the code generator's design and is exercised by tests; it
 is **not** a formal proof, and it does not cover the Cranelift backend
 itself, the linker or the C runtime the program is linked against.
 
-Stack exhaustion is not handled: deep recursion ends when the OS terminates
-the process. Stack probes prevent a frame from skipping the guard page.
+Stack exhaustion is a trap: each call checks the callee's estimated frame
+against a 4 MiB budget recorded at entry (SPECIFICATION.md §6.7). Stack
+probes prevent a frame from skipping the guard page.
 
 ## Consequences
 

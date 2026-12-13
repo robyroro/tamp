@@ -73,8 +73,10 @@ and copied with `copy_array`.
 - **Definite initialization.** Lowering writes every local before reading
   it, but the verifier does not check this. Both engines therefore start
   locals zeroed, so a lowering bug here cannot expose uninitialized memory.
-- **Termination and stack depth.** Not decidable in general; the
-  interpreter bounds both, native code does not (SPECIFICATION.md §6.7).
+- **Termination and stack depth.** Not decidable in general. The
+  interpreter bounds both; native code bounds stack use with a budget
+  checked before every call and does not bound running time
+  (SPECIFICATION.md §6.7).
 
 ## Semantics
 

@@ -14,6 +14,13 @@ use cranelift_module::{DataDescription, DataId, FuncId, Linkage, Module as _};
 use cranelift_object::ObjectModule;
 use tamp_ir::ir::{TRAP_EXIT_STATUS, TrapKind};
 
+/// Stack available to Tamp code, measured down from the stack pointer at
+/// entry to C `main`. The real stack must be larger by a safety margin
+/// (spill slots the frame estimate does not see, runtime and C library
+/// frames): Windows executables are linked with an 8 MiB stack, and Linux
+/// and macOS main threads have 8 MiB by default.
+pub(crate) const STACK_BUDGET: i64 = 4 * 1024 * 1024;
+
 pub(crate) fn is_windows() -> bool {
     cfg!(windows)
 }
@@ -32,6 +39,8 @@ pub(crate) struct Runtime {
     pub print_bool: FuncId,
     pub traps: Vec<(TrapKind, FuncId)>,
     entry: FuncId,
+    /// Lowest stack address Tamp frames may use; written once by `main`.
+    pub stack_limit: DataId,
     trap_messages: Vec<DataId>,
     true_text: DataId,
     false_text: DataId,
@@ -103,6 +112,12 @@ impl Runtime {
         let entry = obj
             .declare_function("main", Linkage::Export, &sig(obj, &[i32, ptr], Some(i32)))
             .map_err(backend)?;
+        let stack_limit = obj
+            .declare_data("__tamp_rt_stack_limit", Linkage::Local, true, false)
+            .map_err(backend)?;
+        let mut d = DataDescription::new();
+        d.define_zeroinit(ptr.bytes() as usize);
+        obj.define_data(stack_limit, &d).map_err(backend)?;
         let true_text = data(obj, "__tamp_rt_true", b"true\n")?;
         let false_text = data(obj, "__tamp_rt_false", b"false\n")?;
         Ok(Runtime {
@@ -114,6 +129,7 @@ impl Runtime {
             print_bool,
             traps,
             entry,
+            stack_limit,
             trap_messages,
             true_text,
             false_text,
@@ -133,6 +149,7 @@ impl Runtime {
         obj: &mut ObjectModule,
         m: &tamp_ir::Module,
         funcs: &[FuncId],
+        frames: &[u64],
     ) -> Result<(), CodegenError> {
         self.define_write_all(obj)?;
         self.define_print_int(obj)?;
@@ -140,7 +157,7 @@ impl Runtime {
         for (i, (_, f)) in self.traps.iter().enumerate() {
             self.define_trap(obj, *f, self.trap_messages[i])?;
         }
-        self.define_entry(obj, m, funcs)
+        self.define_entry(obj, m, funcs, frames)
     }
 
     fn build(
@@ -346,18 +363,28 @@ impl Runtime {
     }
 
     /// C `main`: puts stdout and stderr in binary mode on Windows so `\n` is
-    /// not translated, calls the program's `main`, and returns its status.
+    /// not translated, records the stack budget, calls the program's `main`
+    /// (after the same stack check as any call), and returns its status.
     fn define_entry(
         &self,
         obj: &mut ObjectModule,
         m: &tamp_ir::Module,
         funcs: &[FuncId],
+        frames: &[u64],
     ) -> Result<(), CodegenError> {
         let main = m.main.expect("codegen requires a main function");
         let user_main = funcs[main.0 as usize];
+        let main_frame = frames[main.0 as usize];
         let returns_status = m.funcs[main.0 as usize].ret.is_some();
         let setmode = self.setmode;
+        let overflow = self.trap_fn(TrapKind::StackOverflow);
         Self::build(obj, self.entry, |obj, b| {
+            let ptr_ty = obj.target_config().pointer_type();
+            let sp = b.ins().get_stack_pointer(ptr_ty);
+            let limit = b.ins().iadd_imm_s(sp, -STACK_BUDGET);
+            let g = obj.declare_data_in_func(self.stack_limit, b.func);
+            let addr = b.ins().symbol_value(ptr_ty, g);
+            b.ins().store(MemFlagsData::trusted(), limit, addr, 0);
             if let Some(sm) = setmode {
                 let f = obj.declare_func_in_func(sm, b.func);
                 // _O_BINARY
@@ -367,6 +394,16 @@ impl Runtime {
                     b.ins().call(f, &[fd, binary]);
                 }
             }
+            let over = emit::stack_exhausted(b, obj, self, main_frame);
+            let trap = b.create_block();
+            let run = b.create_block();
+            b.ins().brif(over, trap, &[], run, &[]);
+            b.switch_to_block(trap);
+            b.set_cold_block(trap);
+            let tf = obj.declare_func_in_func(overflow, b.func);
+            b.ins().call(tf, &[]);
+            b.ins().trap(unreachable_code());
+            b.switch_to_block(run);
             let f = obj.declare_func_in_func(user_main, b.func);
             let call = b.ins().call(f, &[]);
             let status = if returns_status {
