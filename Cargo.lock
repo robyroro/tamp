@@ -37,6 +37,8 @@ name = "axon-codegen"
 version = "0.0.0"
 dependencies = [
  "axon-ir",
+ "axon-sema",
+ "axon-syntax",
  "cc",
  "cranelift-codegen",
  "cranelift-frontend",
