@@ -68,8 +68,11 @@ an instruction budget, a call-depth limit and a memory budget.
 linkage. Locals become Cranelift `Variable`s (scalars) or stack slots
 (arrays); Cranelift builds SSA. Every check is an explicit branch to a cold
 block that calls the runtime's trap stub for that kind. The runtime is
-written in Cranelift IR in the same object: integer and boolean printing, a
-write-all loop, trap stubs, and the C `main` symbol. The object imports
+written in Cranelift IR in the same object: integer, boolean and float
+printing, a write-all loop, trap stubs, and the C `main` symbol. Float
+printing computes the shortest digits with Ryu over 128-bit tables that the
+compiler builds and stores in the object
+(docs/decisions/0011-float-output-format.md). The object imports
 `write` (`_write` on Windows), `exit`, `memcpy`, `memset` and, on Windows,
 `_setmode`, and is linked against the platform C runtime.
 

@@ -1166,18 +1166,15 @@ impl FnCx<'_> {
             }
             let x = self.expr(&args[0], None);
             match &x.ty {
-                Ty::Int(_) | Ty::Bool | Ty::Never | Ty::Error => {}
+                Ty::Int(_) | Ty::Float(_) | Ty::Bool | Ty::Never | Ty::Error => {}
                 other => {
                     let other = other.clone();
-                    let mut d = Diagnostic::error(
+                    let d = Diagnostic::error(
                         codes::UNSUPPORTED_PRINT_TYPE,
                         Phase::Type,
                         format!("`print` does not support `{other}`"),
                     )
                     .with_span(x.span);
-                    if matches!(other, Ty::Float(_)) {
-                        d = d.with_note("float formatting is not implemented in this version");
-                    }
                     self.emit(d);
                     return error_expr(span);
                 }

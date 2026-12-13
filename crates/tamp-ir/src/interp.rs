@@ -257,7 +257,8 @@ pub fn run(m: &Module, limits: Limits, out: &mut dyn Write) -> Result<Outcome, I
                 let line = match get(fr, *value) {
                     Value::Int(v) => format!("{v}\n"),
                     Value::Bool(b) => format!("{b}\n"),
-                    other => unreachable!("verified: print of {other:?}"),
+                    Value::F32(x) => format!("{}\n", crate::float::format_f32(x)),
+                    Value::F64(x) => format!("{}\n", crate::float::format_f64(x)),
                 };
                 out.write_all(line.as_bytes()).map_err(InterpError::Output)?;
                 Ok(None)

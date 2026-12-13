@@ -18,7 +18,6 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
-- Float printing with a specified, engine-independent format.
 - Cheaper 64-bit overflow checks in arithmetic-dense loops (benchmark 0:
   39% on an `i64` multiply-add kernel).
 

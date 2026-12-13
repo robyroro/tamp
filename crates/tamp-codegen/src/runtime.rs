@@ -2,7 +2,7 @@
 //! entry point. Keeping the runtime in generated code avoids shipping a
 //! separate runtime library and a C compiler dependency.
 
-use crate::{CodegenError, backend, emit};
+use crate::{CodegenError, backend, emit, float};
 use cranelift_codegen::Context;
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{
@@ -37,6 +37,7 @@ pub(crate) struct Runtime {
     pub write_all: FuncId,
     pub print_int: FuncId,
     pub print_bool: FuncId,
+    pub float: float::FloatRuntime,
     pub traps: Vec<(TrapKind, FuncId)>,
     entry: FuncId,
     /// Lowest stack address Tamp frames may use; written once by `main`.
@@ -96,6 +97,24 @@ impl Runtime {
         let write_all = local(obj, "__tamp_rt_write_all", &sig(obj, &[i32, ptr, i64], None))?;
         let print_int = local(obj, "__tamp_rt_print_int", &sig(obj, &[i64, i8], None))?;
         let print_bool = local(obj, "__tamp_rt_print_bool", &sig(obj, &[i8], None))?;
+        let tables = float::tables();
+        let table = |obj: &mut ObjectModule, name: &str, entries: &[u128]| {
+            let id = obj
+                .declare_data(name, Linkage::Local, false, false)
+                .map_err(backend)?;
+            let mut d = DataDescription::new();
+            d.define(float::table_bytes(entries).into_boxed_slice());
+            d.set_align(16);
+            obj.define_data(id, &d).map_err(backend)?;
+            Ok::<_, CodegenError>(id)
+        };
+        let float = float::FloatRuntime {
+            print_float: local(obj, "__tamp_rt_print_float", &sig(obj, &[i64, i8], None))?,
+            pow5_factor: local(obj, "__tamp_rt_pow5_factor", &sig(obj, &[i64], Some(i64)))?,
+            write_all,
+            pow5: table(obj, "__tamp_rt_pow5", &tables.pow5)?,
+            pow5_inv: table(obj, "__tamp_rt_pow5_inv", &tables.pow5_inv)?,
+        };
         let mut traps = Vec::new();
         let mut trap_messages = Vec::new();
         for k in TrapKind::ALL {
@@ -127,6 +146,7 @@ impl Runtime {
             write_all,
             print_int,
             print_bool,
+            float,
             traps,
             entry,
             stack_limit,
@@ -154,6 +174,14 @@ impl Runtime {
         self.define_write_all(obj)?;
         self.define_print_int(obj)?;
         self.define_print_bool(obj)?;
+        Self::build(obj, self.float.pow5_factor, |_, b| {
+            float::define_pow5_factor(b);
+            Ok(())
+        })?;
+        Self::build(obj, self.float.print_float, |obj, b| {
+            float::define_print_float(obj, b, &self.float);
+            Ok(())
+        })?;
         for (i, (_, f)) in self.traps.iter().enumerate() {
             self.define_trap(obj, *f, self.trap_messages[i])?;
         }

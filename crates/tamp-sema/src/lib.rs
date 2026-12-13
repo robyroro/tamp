@@ -183,7 +183,11 @@ mod tests {
 
     #[test]
     fn print_types() {
-        ok("fn f(){print(true);print(u8(3));}");
-        assert_eq!(check("fn f(){print(1.5);}"), vec![codes::UNSUPPORTED_PRINT_TYPE]);
+        ok("fn f(){print(true);print(u8(3));print(1.5);print(f32(2));}");
+        assert_eq!(
+            check("fn f(){print([1;2]);}"),
+            vec![codes::UNSUPPORTED_PRINT_TYPE]
+        );
+        assert_eq!(check("fn f(){print(f());}"), vec![codes::UNSUPPORTED_PRINT_TYPE]);
     }
 }

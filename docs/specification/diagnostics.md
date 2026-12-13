@@ -110,7 +110,7 @@ summary line tells them apart. See SPECIFICATION.md §6.6 and docs/cli.md.
 | `TAMP-E0408` | `non_unit_statement` | type | block-like statement or loop body with a non-unit value |
 | `TAMP-E0409` | `invalid_array_type` | type | non-scalar elements, zero length, or above 64 KiB |
 | `TAMP-E0410` | `unsupported_array_use` | type | array use not supported in this version (array return types, assignment through non-locals) |
-| `TAMP-E0411` | `unsupported_print_type` | type | `print` of a float, array or `()` |
+| `TAMP-E0411` | `unsupported_print_type` | type | `print` of an array or `()` |
 | `TAMP-E0501` | `missing_main` | resolve | `build`, `run` or `interp` without `main` |
 | `TAMP-E0502` | `invalid_main` | type | `main` with parameters or a return type other than `i32` |
 | `TAMP-E0801` | `fuel_exhausted` | interpret | interpreter instruction budget exhausted |

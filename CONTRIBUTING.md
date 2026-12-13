@@ -17,8 +17,12 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-`TAMP_DIFF_CASES=<n>` and `TAMP_DIFF_SEED=<n>` make the differential test
-run more or different random programs.
+`TAMP_DIFF_CASES=<n>` and `TAMP_DIFF_SEED=<n>` make the differential tests
+(integer and float programs) run more or different random programs.
+
+`cargo test --release -p tamp-codegen -- --ignored` checks the float
+printer's digit algorithm against Rust's formatter on every positive finite
+`f32` (about two minutes on a 6-core machine).
 
 ## Changes
 

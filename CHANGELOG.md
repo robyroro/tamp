@@ -16,3 +16,6 @@ First implementation:
   before every call) instead of a crash.
 - Overflow checks on 8-, 16- and 32-bit integers use overflow instructions
   at their own width (41% faster on benchmark 0's `i32` kernel).
+- `print` accepts `f32` and `f64`: shortest round-trip digits, positional or
+  scientific notation, identical in native code and the interpreter.
+- Differential testing also generates float programs.

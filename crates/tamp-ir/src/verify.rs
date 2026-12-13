@@ -215,11 +215,7 @@ fn verify_function(m: &Module, f: &Function, err: &mut dyn FnMut(String)) {
                         at(format!("result of call to {} has the wrong type", callee.name));
                     }
                 }
-                Inst::Print { .. } => {
-                    if u[0].is_float() {
-                        at("print of a float".into());
-                    }
-                }
+                Inst::Print { .. } => {}
             }
             if let Some(d) = inst.def() {
                 live[d.0 as usize] = true;

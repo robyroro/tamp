@@ -12,6 +12,7 @@
 //! so native code and the interpreter trap in the same situations.
 
 mod emit;
+mod float;
 pub mod link;
 mod runtime;
 

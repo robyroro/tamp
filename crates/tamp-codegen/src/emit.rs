@@ -487,6 +487,18 @@ impl Cx<'_, '_> {
                 if t == Type::Bool {
                     let fref = self.obj.declare_func_in_func(self.rt.print_bool, self.b.func);
                     self.b.ins().call(fref, &[x]);
+                } else if t.is_float() {
+                    let bits = if t == Type::F64 {
+                        self.b.ins().bitcast(types::I64, MemFlagsData::new(), x)
+                    } else {
+                        let b32 = self.b.ins().bitcast(types::I32, MemFlagsData::new(), x);
+                        self.b.ins().uextend(types::I64, b32)
+                    };
+                    let is_f64 = self.b.ins().iconst(types::I8, i64::from(t == Type::F64));
+                    let fref = self
+                        .obj
+                        .declare_func_in_func(self.rt.float.print_float, self.b.func);
+                    self.b.ins().call(fref, &[bits, is_f64]);
                 } else {
                     let wide = self.extend_to_i64(x, t);
                     let signed = self.b.ins().iconst(types::I8, i64::from(t.is_signed()));

@@ -213,10 +213,30 @@ A program to be built or run must define `fn main()` or `fn main()->i32`
 
 ### 5.6 `print`
 
-`print(e)` takes one integer or `bool` argument and writes its decimal value,
-or `true`/`false`, followed by `\n`, to standard output. Printing floats is
-not supported in this version (`TAMP-E0411`), because a float format that
-is deterministic across engines has not been specified yet.
+`print(e)` takes one integer, float or `bool` argument and writes its text
+followed by `\n` to standard output. Arrays and `()` cannot be printed
+(`TAMP-E0411`).
+
+- Integers: decimal, with `-` for negative values.
+- `bool`: `true` or `false`.
+- Floats (`f32`, `f64`), see docs/decisions/0011-float-output-format.md:
+  - NaN prints `nan` whatever its sign bit; infinities print `inf` and
+    `-inf`. Otherwise the text starts with `-` if the sign bit is set
+    (`-0.0` included).
+  - The digits are the shortest decimal digit string that reads back as
+    the same value at the value's own type (an `f32` gets `f32` digits:
+    `f32(0.1)` prints `0.1`). Among equally short candidates the closest to
+    the exact value is used, and of two equally close, the one of larger
+    magnitude.
+  - Let `E` be the decimal exponent of the first digit. If `-4 <= E <= 15`
+    the value is written positionally, with at least one digit on each side
+    of the point: `0.0001`, `2.5`, `100.0`, `1000000000000000.0`. Otherwise
+    it is written as the first digit, `.`, the remaining digits (or `0`),
+    `e`, and `E` in decimal with `-` if negative: `1.0e16`, `1.5e-5`,
+    `5.0e-324`.
+
+  Every finite float prints as a valid float literal (after the optional
+  `-`) that denotes the same value.
 
 ## 6. Dynamic semantics
 
@@ -307,5 +327,5 @@ within both limits behave identically.
 
 ## 7. What is not specified yet
 
-Modules, imports, strings, floats in `print`, structs, references, heap
-memory, a foreign-function interface and concurrency. See ROADMAP.md.
+Modules, imports, strings, structs, references, heap memory, a
+foreign-function interface and concurrency. See ROADMAP.md.

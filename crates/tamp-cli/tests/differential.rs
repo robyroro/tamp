@@ -346,3 +346,173 @@ fn native_code_agrees_with_the_interpreter() {
     }
     eprintln!("differential: {cases} programs, {traps} ended in a trap");
 }
+
+/// Random float programs: `f32` or `f64` arithmetic (`+ - * /`, unary `-`),
+/// conversions from integers and to `i64` (which can trap), comparisons,
+/// and `print` of floats, so both float arithmetic and the float output
+/// format are compared between the engines.
+struct FloatGen {
+    rng: Rng,
+    ty: &'static str,
+    max_exp: u64,
+    vars: Vec<String>,
+    loop_vars: Vec<String>,
+    next_name: u32,
+    out: String,
+}
+
+impl FloatGen {
+    fn literal(&mut self) -> String {
+        let r = &mut self.rng;
+        match r.below(5) {
+            0 => format!("{}.0", r.below(10)),
+            1 => format!("{}.{}", r.below(1000), r.below(1000)),
+            2 => {
+                let e = r.below(2 * self.max_exp + 1) as i64 - self.max_exp as i64;
+                format!("{}.{}e{e}", 1 + r.below(9), r.below(1000))
+            }
+            3 => ["0.1", "0.5", "3.0", "1.0e-7", "0.0"][r.below(5) as usize].to_string(),
+            _ => format!("{}({})", self.ty, r.below(2000) as i64 - 1000),
+        }
+    }
+
+    fn leaf(&mut self) -> String {
+        if !self.loop_vars.is_empty() && self.rng.chance(20) {
+            let k = &self.loop_vars[self.rng.below(self.loop_vars.len() as u64) as usize];
+            return format!("{}({k})", self.ty);
+        }
+        if !self.vars.is_empty() && self.rng.chance(60) {
+            return self.vars[self.rng.below(self.vars.len() as u64) as usize].clone();
+        }
+        self.literal()
+    }
+
+    fn expr(&mut self, depth: u32) -> String {
+        if depth == 0 || self.rng.chance(30) {
+            return self.leaf();
+        }
+        if self.rng.chance(10) {
+            return format!("-({})", self.expr(depth - 1));
+        }
+        let op = ["+", "-", "*", "/"][self.rng.below(4) as usize];
+        format!("({}){op}({})", self.expr(depth - 1), self.expr(depth - 1))
+    }
+
+    fn fresh(&mut self, prefix: &str) -> String {
+        self.next_name += 1;
+        format!("{prefix}{}", self.next_name)
+    }
+
+    fn stmts(&mut self, n: u64, depth: u32) {
+        for _ in 0..n {
+            self.stmt(depth);
+        }
+    }
+
+    fn stmt(&mut self, depth: u32) {
+        let t = self.ty;
+        match self.rng.below(7) {
+            0 | 1 => {
+                let name = self.fresh("p");
+                let e = self.expr(3);
+                let _ = write!(self.out, "let {name}:{t}={e};print({name});");
+            }
+            2 if !self.vars.is_empty() => {
+                let v = self.vars[self.rng.below(self.vars.len() as u64) as usize].clone();
+                let e = self.expr(3);
+                let _ = write!(self.out, "{v}={e};");
+            }
+            3 if depth > 0 => {
+                let k = self.fresh("k");
+                let n = 1 + self.rng.below(5);
+                let _ = write!(self.out, "for {k} in 0..{n}{{");
+                self.loop_vars.push(k);
+                let m = 1 + self.rng.below(3);
+                self.stmts(m, depth - 1);
+                self.loop_vars.pop();
+                self.out.push('}');
+            }
+            4 if depth > 0 && !self.vars.is_empty() => {
+                let v = self.vars[self.rng.below(self.vars.len() as u64) as usize].clone();
+                let cmp = ["<", "<=", ">", ">=", "==", "!="][self.rng.below(6) as usize];
+                let e = self.expr(2);
+                let _ = write!(self.out, "if {v}{cmp}({e}){{");
+                self.stmt(depth - 1);
+                self.out.push_str("}else{");
+                self.stmt(depth - 1);
+                self.out.push('}');
+            }
+            5 if !self.vars.is_empty() && self.rng.chance(30) => {
+                // Traps on NaN or out of range, in both engines alike.
+                let v = self.vars[self.rng.below(self.vars.len() as u64) as usize].clone();
+                let _ = write!(self.out, "print(i64({v}));");
+            }
+            _ => {
+                if let Some(v) = self.vars.first().cloned() {
+                    let _ = write!(self.out, "print({v});");
+                }
+            }
+        }
+    }
+}
+
+fn generate_float(seed: u64) -> String {
+    let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+    let (ty, max_exp) = if rng.chance(50) { ("f64", 300) } else { ("f32", 30) };
+    let mut g = FloatGen {
+        rng,
+        ty,
+        max_exp,
+        vars: Vec::new(),
+        loop_vars: Vec::new(),
+        next_name: 0,
+        out: String::from("fn main(){"),
+    };
+    for i in 0..3 {
+        let lit = g.literal();
+        let _ = write!(g.out, "var v{i}:{ty}={lit};");
+        g.vars.push(format!("v{i}"));
+    }
+    let k = 4 + g.rng.below(8);
+    g.stmts(k, 2);
+    g.out.push_str("print(v0);print(v1);print(v2);}\n");
+    g.out
+}
+
+#[test]
+fn native_float_code_agrees_with_the_interpreter() {
+    let cases: u64 = std::env::var("TAMP_DIFF_CASES")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(40);
+    let base: u64 = std::env::var("TAMP_DIFF_SEED")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0x00f1_0a70);
+    let dir = temp_dir("differential-float");
+    let (mut traps, mut lines) = (0, 0);
+    for case in 0..cases {
+        let seed = base + case;
+        let src = generate_float(seed);
+        let path = dir.join(format!("case-{seed}.tamp"));
+        std::fs::write(&path, &src).unwrap();
+        let p = path.to_str().unwrap();
+        let check = tamp(&["check", p]);
+        assert_eq!(
+            check.status, 0,
+            "seed {seed}: generator produced an ill-typed program:\n{src}\n{}",
+            check.stderr
+        );
+        let i = tamp(&["interp", p]);
+        let n = tamp(&["run", p]);
+        assert_eq!(
+            i, n,
+            "seed {seed}: interpreter and native code disagree on\n{src}"
+        );
+        let n0 = tamp(&["run", "-O0", p]);
+        assert_eq!(i, n0, "seed {seed}: -O0 native code disagrees on\n{src}");
+        traps += u32::from(i.status == 101);
+        lines += i.stdout.lines().count();
+    }
+    eprintln!("differential (float): {cases} programs, {lines} lines printed, {traps} ended in a trap");
+}

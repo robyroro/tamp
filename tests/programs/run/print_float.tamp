@@ -1,0 +1,41 @@
+// Float output: shortest digits that read back to the same value at the
+// value's own type, positional for exponents -4..15, scientific otherwise.
+// stdout: 0.30000000000000004
+// stdout: 0.3333333333333333
+// stdout: 0.33333334
+// stdout: 0.10000000149011612
+// stdout: -0.0
+// stdout: nan
+// stdout: nan
+// stdout: inf
+// stdout: -inf
+// stdout: 2.0e-323
+// stdout: 1000000000000000.0
+// stdout: 1.0e16
+// stdout: 1.2345678901234568e17
+// stdout: 0.0001
+// stdout: 1.0e-5
+// stdout: 16777216.0
+// stdout: 2.9802322387695313e-8
+// stdout: -2.5
+fn main(){
+  print(0.1+0.2);
+  print(1.0/3.0);
+  print(f32(1)/f32(3));
+  print(f64(f32(0.1)));
+  print(-0.0);
+  let z=0.0;
+  print(z/z);
+  print(-(z/z));
+  print(1.0e308*10.0);
+  print(-1.0e308*10.0);
+  print(2.0e-323);
+  print(1.0e15);
+  print(1.0e16);
+  print(123456789012345680.0);
+  print(0.0001);
+  print(0.00001);
+  print(f32(16777217));
+  print(2.9802322387695312e-8);
+  print(f32(-2.5));
+}
