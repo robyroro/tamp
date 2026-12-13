@@ -38,9 +38,16 @@ simple; Cranelift builds cross-block SSA from locals.
 ## Instructions
 
 `const`, `unary` (`neg`, `not`), `binary` (`add sub mul div rem` checked,
-`add.wrap sub.wrap mul.wrap`, `and or xor shl shr`), `cmp`, `convert`,
+`add.wrap sub.wrap mul.wrap`, `add.proven sub.proven mul.proven`,
+`and or xor shl shr`), `cmp`, `convert`,
 `load`/`store` (scalar locals), `load_elem`/`store_elem` (bounds-checked
 array elements), `copy_array`, `fill_array`, `call`, `print`.
+
+`add.proven`, `sub.proven` and `mul.proven` are checked integer operations
+that range analysis proved cannot overflow
+([decision 0012](../decisions/0012-range-analysis.md)). Native code emits
+them without a check; the interpreter checks them and reports `TAMP-E9903`
+if one would overflow.
 
 Arrays are never temporaries. They are passed to calls as `Arg::Array(local)`
 and copied with `copy_array`.
@@ -53,7 +60,7 @@ and copied with `copy_array`.
    used only after its definition in the same block.
 3. Instruction operand and result types follow the typing rules: binary
    operands have equal types; checked arithmetic is on integers or floats;
-   wrapping, bitwise and shift operators are on integers; comparisons
+   wrapping, proven, bitwise and shift operators are on integers; comparisons
    produce `bool`; ordering comparisons are on numbers; conversions are
    between numeric types; integer constants are within their type's range.
 4. `load`/`store` match the local's scalar type; element operations target

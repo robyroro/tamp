@@ -18,10 +18,13 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
-- Cheaper 64-bit overflow checks in arithmetic-dense loops (benchmark 0:
-  39% on an `i64` multiply-add kernel). A different multiply lowering did
-  not help (research/benchmarks/experiments/mul64-fast-path); the next
-  candidate is removing checks that range analysis proves cannot fail.
+- Cheaper overflow checks on values range analysis cannot bound
+  (accumulators, array elements): benchmark 0's `sumsq` still spends 17%
+  on one accumulator check, `dot_i32` 30% on array-element arithmetic.
+  Done so far: narrow checks at their own width, and removing checks that
+  range analysis proves cannot fail
+  (research/benchmarks/experiments/range-analysis); a different multiply
+  lowering did not help (experiments/mul64-fast-path).
 
 ## Later
 

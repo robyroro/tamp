@@ -119,12 +119,39 @@ fewer branches), which this change does not address.
 These are measurements of five kernels on one machine, not a general
 performance claim.
 
+## Run 3 (2026-12-13, commit 69708ad): range analysis
+
+Commit `69708ad` removes overflow checks that range analysis proves cannot
+fail ([decision 0012](../../docs/decisions/0012-range-analysis.md)).
+Data: [results/2026-12-13-windows-69708ad.csv](results/2026-12-13-windows-69708ad.csv);
+summary: [results/2026-12-13-windows-69708ad.md](results/2026-12-13-windows-69708ad.md).
+
+| program | checked / wrapping, run 2 → run 3 |
+|---|---|
+| collatz | 0.99 → 0.97 |
+| sumsq | **1.39 → 1.17** |
+| sieve | 1.01 → 1.06 |
+| fib | 0.99 → 1.00 |
+| dot_i32 | 1.24 → 1.30 |
+
+The machine was faster overall in this run, including for builds the
+change does not affect (`fib` wrapping 0.126 → 0.105 s). Ratios from
+different runs therefore move by several percent without any change to the
+code they measure. The direct comparison of the compilers before and after,
+interleaved in one session, is in
+[experiments/range-analysis](experiments/range-analysis/README.md):
+`sumsq` 17% faster, the other programs unchanged within 1% or within a
+code-placement effect.
+
 ## Follow-up experiments
 
 - [experiments/mul64-fast-path](experiments/mul64-fast-path/README.md):
   splits `sumsq`'s 39% between the add checks (14%) and the multiply check
   (19%) and tries a 32-bit fast path for checked `i64` multiplication. Not
   adopted: no gain, and 8% slower when only the multiply is checked.
+- [experiments/range-analysis](experiments/range-analysis/README.md):
+  before/after comparison of the range analysis, and a test showing that
+  a 4.5% slowdown on `sieve` is a code-placement effect. Adopted.
 
 ## Threats to validity
 

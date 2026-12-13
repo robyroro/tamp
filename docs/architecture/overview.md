@@ -1,12 +1,13 @@
 # Compiler architecture
 
 ```
-source ──lex──▶ tokens ──parse──▶ AST ──check──▶ typed HIR ──lower──▶ IR ──verify──▶ IR
-                                                                         │
-                                       ┌─────────────────────────────────┤
-                                       ▼                                 ▼
-                              reference interpreter               Cranelift backend
-                              (tamp interp)                       ──▶ object ──link──▶ executable
+source ──lex──▶ tokens ──parse──▶ AST ──check──▶ typed HIR ──lower──▶ IR
+    ──ranges──▶ IR ──verify──▶ IR
+                               │
+             ┌─────────────────┴─────────────────┐
+             ▼                                   ▼
+    reference interpreter                 Cranelift backend
+    (tamp interp)                         ──▶ object ──link──▶ executable
 ```
 
 | crate | responsibility |
@@ -14,7 +15,7 @@ source ──lex──▶ tokens ──parse──▶ AST ──check──▶ t
 | `tamp-diagnostics` | spans, the diagnostic type, the code registry, human and JSON renderers |
 | `tamp-syntax` | lexer, recursive-descent parser, AST, canonical printer |
 | `tamp-sema` | name resolution, type checking, typed HIR |
-| `tamp-ir` | IR, lowering from HIR, verifier, text printer, reference interpreter |
+| `tamp-ir` | IR, lowering from HIR, range analysis, verifier, text printer, reference interpreter |
 | `tamp-codegen` | IR to Cranelift, generated runtime, platform linker invocation |
 | `tamp-cli` | the `tamp` binary |
 
@@ -57,6 +58,10 @@ type, locals are numbered per function, and names are resolved.
 **Lowering.** Translates HIR to the IR in one pass, left to right.
 Short-circuit operators become branches. Array-valued expressions are first
 evaluated into fresh locals. Unreachable blocks are removed.
+
+**Range analysis.** Marks checked `+ - *` that cannot overflow as proven,
+so the backend can omit their checks
+([decision 0012](../decisions/0012-range-analysis.md)).
 
 **Verifier.** Checks the IR invariants in [ir.md](ir.md). It runs on every
 compilation; a failure is reported as `TAMP-E9901` (internal compiler error).

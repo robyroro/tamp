@@ -19,3 +19,6 @@ First implementation:
 - `print` accepts `f32` and `f64`: shortest round-trip digits, positional or
   scientific notation, identical in native code and the interpreter.
 - Differential testing also generates float programs.
+- Range analysis removes overflow checks on `+ - *` that cannot fail
+  (benchmark 0: `sumsq` 17% faster). The interpreter still checks them
+  and reports `TAMP-E9903` if a proof is wrong.
