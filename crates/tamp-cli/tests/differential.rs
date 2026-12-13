@@ -333,6 +333,13 @@ fn native_code_agrees_with_the_interpreter() {
             check.stderr
         );
         let i = tamp(&["interp", p]);
+        // Both engines failing the same way would otherwise count as
+        // agreement: every program must run to its end or to a trap.
+        assert!(
+            i.status == 0 || i.status == 101,
+            "seed {seed}: interpreter failed:\n{src}\n{}",
+            i.stderr
+        );
         let n = tamp(&["run", p]);
         assert_eq!(
             i, n,
@@ -504,6 +511,13 @@ fn native_float_code_agrees_with_the_interpreter() {
             check.stderr
         );
         let i = tamp(&["interp", p]);
+        // Both engines failing the same way would otherwise count as
+        // agreement: every program must run to its end or to a trap.
+        assert!(
+            i.status == 0 || i.status == 101,
+            "seed {seed}: interpreter failed:\n{src}\n{}",
+            i.stderr
+        );
         let n = tamp(&["run", p]);
         assert_eq!(
             i, n,

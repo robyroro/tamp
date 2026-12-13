@@ -33,7 +33,11 @@ b0:
   `branch` (on a `bool` temporary), `ret` or `unreachable`.
 
 Block-local temporaries make the dominance check trivial and the interpreter
-simple; Cranelift builds cross-block SSA from locals.
+simple; Cranelift builds cross-block SSA from locals. Lowering evaluates
+operands in order, so an operand computed before a later operand that
+branches (`x + (if c {1} else {2})`) would be used in the block where the
+branches join; a final lowering step (`localize_temps`) carries each such
+temporary across in a local.
 
 ## Instructions
 

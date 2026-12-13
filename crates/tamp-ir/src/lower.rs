@@ -93,6 +93,7 @@ fn lower_function(hf: &hir::Func) -> Function {
         blocks,
     };
     remove_unreachable_blocks(&mut f);
+    localize_temps(&mut f);
     f
 }
 
@@ -600,5 +601,71 @@ pub fn remove_unreachable_blocks(f: &mut Function) {
             _ => {}
         }
         f.blocks.push(b);
+    }
+}
+
+/// Makes every temporary block-local, as the IR requires.
+///
+/// An operand evaluated before a later operand that branches (an `if`
+/// expression, `&&`, `||`, a block with a loop) is defined in one block and
+/// used in the block where the branches join. Each such temporary is
+/// stored in a new local at the end of its defining block and loaded again
+/// at the start of each block that uses it. Evaluation order makes the
+/// definition run before every such use, so the local always holds the
+/// value.
+pub fn localize_temps(f: &mut Function) {
+    let mut def_block = vec![usize::MAX; f.temps.len()];
+    for (bi, b) in f.blocks.iter().enumerate() {
+        for i in &b.insts {
+            if let Some(d) = i.def() {
+                def_block[d.0 as usize] = bi;
+            }
+        }
+    }
+    let mut foreign: Vec<Vec<Temp>> = vec![Vec::new(); f.blocks.len()];
+    for (bi, b) in f.blocks.iter().enumerate() {
+        let uses = b.insts.iter().flat_map(Inst::uses).chain(b.term.used());
+        for t in uses {
+            if def_block[t.0 as usize] != bi && !foreign[bi].contains(&t) {
+                foreign[bi].push(t);
+            }
+        }
+    }
+    let mut spilled: Vec<Temp> = foreign.iter().flatten().copied().collect();
+    spilled.sort();
+    spilled.dedup();
+    let mut slot = std::collections::HashMap::new();
+    for t in spilled {
+        let ty = f.temp_type(t);
+        f.locals.push(LocalType::Scalar(ty));
+        let l = Local(f.locals.len() as u32 - 1);
+        f.blocks[def_block[t.0 as usize]]
+            .insts
+            .push(Inst::Store { local: l, value: t });
+        slot.insert(t, l);
+    }
+    for (bi, temps) in foreign.into_iter().enumerate() {
+        if temps.is_empty() {
+            continue;
+        }
+        let mut rename = std::collections::HashMap::new();
+        let mut loads = Vec::new();
+        for t in temps {
+            f.temps.push(f.temp_type(t));
+            let t2 = Temp(f.temps.len() as u32 - 1);
+            loads.push(Inst::Load {
+                dst: t2,
+                local: slot[&t],
+            });
+            rename.insert(t, t2);
+        }
+        let r = |t: Temp| *rename.get(&t).unwrap_or(&t);
+        let b = &mut f.blocks[bi];
+        for i in &mut b.insts {
+            i.rename(&r, &|l| l);
+        }
+        b.term.rename(&r, &|b| b);
+        loads.append(&mut b.insts);
+        b.insts = loads;
     }
 }

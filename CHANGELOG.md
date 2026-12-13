@@ -31,3 +31,10 @@ First implementation:
   also counts the checks range analysis removes.
 - Range analysis bounds the results of `<<` and `>>`, which removes checks
   on values narrowed or indexed by a shift.
+- Fixed: a value computed before an operand that branches, such as the
+  `x` in `x + (if c {1} else {2})` or an operand next to `&&`, made
+  lowering produce invalid IR, reported as an internal compiler error
+  (TAMP-E9901). The integer differential test generates such programs
+  (599 of 800 failed to compile) but counted the same error from both
+  engines as agreement; every differential test now requires each program
+  to run to its end or to a trap.

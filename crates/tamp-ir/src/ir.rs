@@ -444,4 +444,85 @@ impl Inst {
                 .collect(),
         }
     }
+
+    /// Renames every temporary (defined or used) and local of this instruction.
+    pub fn rename(&mut self, t: &dyn Fn(Temp) -> Temp, l: &dyn Fn(Local) -> Local) {
+        match self {
+            Inst::Const { dst, .. } => *dst = t(*dst),
+            Inst::Unary { dst, a, .. } | Inst::Convert { dst, a, .. } => {
+                *dst = t(*dst);
+                *a = t(*a);
+            }
+            Inst::Binary { dst, a, b, .. } | Inst::Cmp { dst, a, b, .. } => {
+                *dst = t(*dst);
+                *a = t(*a);
+                *b = t(*b);
+            }
+            Inst::Load { dst, local } => {
+                *dst = t(*dst);
+                *local = l(*local);
+            }
+            Inst::Store { local, value } => {
+                *local = l(*local);
+                *value = t(*value);
+            }
+            Inst::LoadElem {
+                dst, array, index, ..
+            } => {
+                *dst = t(*dst);
+                *array = l(*array);
+                *index = t(*index);
+            }
+            Inst::StoreElem {
+                array, index, value, ..
+            } => {
+                *array = l(*array);
+                *index = t(*index);
+                *value = t(*value);
+            }
+            Inst::CopyArray { dst, src } => {
+                *dst = l(*dst);
+                *src = l(*src);
+            }
+            Inst::FillArray { array, value } => {
+                *array = l(*array);
+                *value = t(*value);
+            }
+            Inst::Call { dst, args, .. } => {
+                *dst = dst.map(t);
+                for a in args {
+                    match a {
+                        Arg::Temp(x) => *x = t(*x),
+                        Arg::Array(x) => *x = l(*x),
+                    }
+                }
+            }
+            Inst::Print { value } => *value = t(*value),
+        }
+    }
+}
+
+impl Terminator {
+    /// Temporary read by this terminator, if any.
+    pub fn used(&self) -> Option<Temp> {
+        match *self {
+            Terminator::Branch { cond, .. } => Some(cond),
+            Terminator::Return(r) => r,
+            Terminator::Jump(_) | Terminator::Unreachable => None,
+        }
+    }
+
+    /// Renames the temporary and the block targets of this terminator.
+    pub fn rename(&mut self, t: &dyn Fn(Temp) -> Temp, b: &dyn Fn(BlockId) -> BlockId) {
+        match self {
+            Terminator::Jump(to) => *to = b(*to),
+            Terminator::Branch { cond, then, els } => {
+                *cond = t(*cond);
+                *then = b(*then);
+                *els = b(*els);
+            }
+            Terminator::Return(r) => *r = r.map(t),
+            Terminator::Unreachable => {}
+        }
+    }
 }
