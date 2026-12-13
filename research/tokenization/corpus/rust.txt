@@ -1,0 +1,93 @@
+#=== add
+fn add(a: i64, b: i64) -> i64 {
+    a + b
+}
+#=== max3
+fn max3(a: i64, b: i64, c: i64) -> i64 {
+    if a >= b && a >= c {
+        a
+    } else if b >= c {
+        b
+    } else {
+        c
+    }
+}
+#=== fib_rec
+fn fib(n: i64) -> i64 {
+    if n < 2 {
+        n
+    } else {
+        fib(n - 1) + fib(n - 2)
+    }
+}
+#=== fib_iter
+fn fib(n: i64) -> i64 {
+    let mut a = 0;
+    let mut b = 1;
+    for _ in 0..n {
+        let t = a + b;
+        a = b;
+        b = t;
+    }
+    a
+}
+#=== gcd
+fn gcd(a: i64, b: i64) -> i64 {
+    let mut x = a;
+    let mut y = b;
+    while y != 0 {
+        let t = x % y;
+        x = y;
+        y = t;
+    }
+    x
+}
+#=== sum_range
+fn sum_range(n: i64) -> i64 {
+    let mut s = 0;
+    for i in 0..n {
+        s = s + i;
+    }
+    s
+}
+#=== is_prime
+fn is_prime(n: i64) -> bool {
+    if n < 2 {
+        return false;
+    }
+    let mut i = 2;
+    while i * i <= n {
+        if n % i == 0 {
+            return false;
+        }
+        i = i + 1;
+    }
+    true
+}
+#=== collatz
+fn collatz(n: i64) -> i64 {
+    let mut x = n;
+    let mut steps = 0;
+    while x != 1 {
+        if x % 2 == 0 {
+            x = x / 2;
+        } else {
+            x = 3 * x + 1;
+        }
+        steps = steps + 1;
+    }
+    steps
+}
+#=== array_sum
+fn array_sum(a: [i64; 8]) -> i64 {
+    let mut s = 0;
+    for i in 0..8 {
+        s = s + a[i];
+    }
+    s
+}
+#=== main_print
+fn main() {
+    let x = fib(30);
+    println!("{}", x);
+}

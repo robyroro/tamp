@@ -1,0 +1,71 @@
+#=== add
+def add(a: int, b: int) -> int:
+    return a + b
+#=== max3
+def max3(a: int, b: int, c: int) -> int:
+    if a >= b and a >= c:
+        return a
+    elif b >= c:
+        return b
+    else:
+        return c
+#=== fib_rec
+def fib(n: int) -> int:
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+#=== fib_iter
+def fib(n: int) -> int:
+    a = 0
+    b = 1
+    for _ in range(n):
+        t = a + b
+        a = b
+        b = t
+    return a
+#=== gcd
+def gcd(a: int, b: int) -> int:
+    x = a
+    y = b
+    while y != 0:
+        t = x % y
+        x = y
+        y = t
+    return x
+#=== sum_range
+def sum_range(n: int) -> int:
+    s = 0
+    for i in range(n):
+        s = s + i
+    return s
+#=== is_prime
+def is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    i = 2
+    while i * i <= n:
+        if n % i == 0:
+            return False
+        i = i + 1
+    return True
+#=== collatz
+def collatz(n: int) -> int:
+    x = n
+    steps = 0
+    while x != 1:
+        if x % 2 == 0:
+            x = x // 2
+        else:
+            x = 3 * x + 1
+        steps = steps + 1
+    return steps
+#=== array_sum
+def array_sum(a: list[int]) -> int:
+    s = 0
+    for i in range(8):
+        s = s + a[i]
+    return s
+#=== main_print
+def main() -> None:
+    x = fib(30)
+    print(x)

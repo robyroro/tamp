@@ -1,0 +1,20 @@
+#=== add
+fn add(a:i64,b:i64)->i64{add(a,b)}
+#=== max3
+fn max3(a:i64,b:i64,c:i64)->i64{if and(ge(a,b),ge(a,c)){a}else if ge(b,c){b}else{c}}
+#=== fib_rec
+fn fib(n:i64)->i64{if lt(n,2){n}else{add(fib(sub(n,1)),fib(sub(n,2)))}}
+#=== fib_iter
+fn fib(n:i64)->i64{var a=0;var b=1;for i in 0..n{let t=add(a,b);a=b;b=t;}a}
+#=== gcd
+fn gcd(a:i64,b:i64)->i64{var x=a;var y=b;while ne(y,0){let t=rem(x,y);x=y;y=t;}x}
+#=== sum_range
+fn sum_range(n:i64)->i64{var s=0;for i in 0..n{s=add(s,i);}s}
+#=== is_prime
+fn is_prime(n:i64)->bool{if lt(n,2){return false;}var i=2;while le(mul(i,i),n){if eq(rem(n,i),0){return false;}i=add(i,1);}true}
+#=== collatz
+fn collatz(n:i64)->i64{var x=n;var steps=0;while ne(x,1){if eq(rem(x,2),0){x=div(x,2);}else{x=add(mul(3,x),1);}steps=add(steps,1);}steps}
+#=== array_sum
+fn array_sum(a:[i64;8])->i64{var s=0;for i in 0..8{s=add(s,a[i]);}s}
+#=== main_print
+fn main(){let x=fib(30);print(x);}

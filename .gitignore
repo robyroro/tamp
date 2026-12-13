@@ -1,0 +1,9 @@
+/target
+**/*.rs.bk
+# Tokenizer vocabularies reconstructed from local model files (third-party licenses).
+/research/tokenization/.cache/
+__pycache__/
+# Build outputs produced by `axon build` in the examples directory.
+/examples/*.exe
+/examples/*.obj
+/examples/*.o

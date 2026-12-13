@@ -1,0 +1,91 @@
+#=== add
+int64_t add(int64_t a, int64_t b) {
+    return a + b;
+}
+#=== max3
+int64_t max3(int64_t a, int64_t b, int64_t c) {
+    if (a >= b && a >= c) {
+        return a;
+    } else if (b >= c) {
+        return b;
+    } else {
+        return c;
+    }
+}
+#=== fib_rec
+int64_t fib(int64_t n) {
+    if (n < 2) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+#=== fib_iter
+int64_t fib(int64_t n) {
+    int64_t a = 0;
+    int64_t b = 1;
+    for (int64_t i = 0; i < n; i++) {
+        int64_t t = a + b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+#=== gcd
+int64_t gcd(int64_t a, int64_t b) {
+    int64_t x = a;
+    int64_t y = b;
+    while (y != 0) {
+        int64_t t = x % y;
+        x = y;
+        y = t;
+    }
+    return x;
+}
+#=== sum_range
+int64_t sum_range(int64_t n) {
+    int64_t s = 0;
+    for (int64_t i = 0; i < n; i++) {
+        s = s + i;
+    }
+    return s;
+}
+#=== is_prime
+bool is_prime(int64_t n) {
+    if (n < 2) {
+        return false;
+    }
+    for (int64_t i = 2; i * i <= n; i++) {
+        if (n % i == 0) {
+            return false;
+        }
+    }
+    return true;
+}
+#=== collatz
+int64_t collatz(int64_t n) {
+    int64_t x = n;
+    int64_t steps = 0;
+    while (x != 1) {
+        if (x % 2 == 0) {
+            x = x / 2;
+        } else {
+            x = 3 * x + 1;
+        }
+        steps = steps + 1;
+    }
+    return steps;
+}
+#=== array_sum
+int64_t array_sum(const int64_t a[8]) {
+    int64_t s = 0;
+    for (int i = 0; i < 8; i++) {
+        s = s + a[i];
+    }
+    return s;
+}
+#=== main_print
+int main(void) {
+    int64_t x = fib(30);
+    printf("%lld\n", (long long)x);
+    return 0;
+}
