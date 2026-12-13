@@ -17,11 +17,11 @@ pub fn print_module(m: &Module) -> String {
 
 fn print_function(m: &Module, f: &Function, out: &mut String) {
     let _ = write!(out, "fn {}(", f.name);
-    for i in 0..f.param_count as usize {
+    for (i, l) in f.locals.iter().enumerate().take(f.param_count as usize) {
         if i > 0 {
             out.push_str(", ");
         }
-        let _ = write!(out, "l{i}:{}", f.locals[i]);
+        let _ = write!(out, "l{i}:{l}");
     }
     out.push(')');
     if let Some(r) = f.ret {
