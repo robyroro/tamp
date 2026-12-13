@@ -18,10 +18,10 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
-- Code generation, guided by benchmark 1 (Tamp 1.00-1.94 times rustc
-  without checks on eight loop programs, 4.33 on recursive calls):
-  loop shape and address computation in inner loops (`matmul`) and
-  inlining of small functions (`spectral`, `tak`). Overflow checks
+- Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
+  rustc without checks on eight loop programs, 3.51 on recursive calls):
+  loop shape and address computation in inner loops (`matmul`), and the
+  cost of calls that cannot be inlined (`tak`). Overflow checks
   themselves are within 4% of wrapping arithmetic on benchmark 0.
 
 ## Later

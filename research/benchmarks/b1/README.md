@@ -138,6 +138,41 @@ Only `hashprobe`'s new proofs are in its timed loop; it became 2-5%
 faster (old against new compiler, at six code placements). The run 1
 table above was not repeated.
 
+## Run 2 (2026-12-14, commit b93146b): after inlining
+
+Small functions that make no calls are now inlined (decision 0013;
+[experiment](../experiments/inlining/README.md)). Same machine and
+command. Data:
+[results/2026-12-14-windows-b93146b.csv](results/2026-12-14-windows-b93146b.csv),
+[summary](results/2026-12-14-windows-b93146b.md).
+
+| program | tamp (s) | rust unchecked (s) | rust checked (s) | tamp / rust unchecked, run 2 | run 1 |
+|---|---|---|---|---|---|
+| crc32 | 0.250 | 0.255 | 0.251 | 0.98 | 1.00 |
+| spectral | 0.104 | 0.102 | 0.107 | **1.02** | 1.78 |
+| mandel | 0.198 | 0.187 | 0.186 | 1.06 | 1.07 |
+| bsearch | 0.250 | 0.221 | 0.227 | 1.13 | 1.14 |
+| hashprobe | 0.159 | 0.141 | 0.139 | **1.13** | 1.35 |
+| lcs | 0.251 | 0.203 | 0.208 | 1.23 | 1.20 |
+| heapsort | 0.179 | 0.139 | 0.140 | 1.29 | 1.38 |
+| matmul | 0.222 | 0.127 | 0.125 | 1.75 | 1.94 |
+| tak | 0.204 | 0.058 | 0.139 | 3.51 | 4.33 |
+
+The whole run was slower than run 1: Rust's own times rose by 7-33%, Tamp's
+by 0-10% on the programs inlining does not speed up. Ratios are therefore
+compared rather than seconds, and changes of about 10% in them, such as
+`matmul` (no calls, no change to its code) and `tak` (recursive, not
+inlined), come from the Rust times moving between runs rather than from
+Tamp. The changes attributable to inlining are `spectral`, now level with
+rustc, and `hashprobe`. Tamp is 0.98-1.75 times rustc on the eight loop
+programs; the remaining gaps are `matmul`'s inner loop, and `tak`, where
+calls cannot be inlined.
+
+Check sites proven unnecessary are now 24 / 30 overflow checks in
+`spectral` and 4 / 6 overflow and 11 / 11 bounds checks in `hashprobe`; the
+checks not proven there belong to the original functions, which are still
+compiled though no longer called. The other programs are unchanged.
+
 ## Threats to validity
 
 - Nine programs, written by the experimenter, small and single-file; the
