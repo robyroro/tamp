@@ -685,7 +685,9 @@ fn running_totals(a: &Analysis, heads: &[bool], entry: &Entry) -> (Caps, Vec<(us
             for (i, ..) in &mine {
                 blocked[i.block] = true;
             }
-            ok && !blocked[h] && !reach_avoiding(f, h, &in_loop, &blocked)
+            // An increment in `h` itself is on every cycle through `h`
+            // (as in a rotated loop, whose head is its whole body).
+            ok && (blocked[h] || !reach_avoiding(f, h, &in_loop, &blocked))
         });
         let Some(c) = counter else { continue };
         // Every cycle through `h` adds at least the smallest step.
@@ -855,9 +857,19 @@ mod tests {
         crate::lower_program(&h)
     }
 
-    /// Names of the arithmetic operations in `f`, in block order.
+    /// Names of the arithmetic operations in `f`, in block order. Every
+    /// case is also analysed with its loops rotated, which must prove the
+    /// same operations (none of these loop conditions has arithmetic, so
+    /// the rotated copies add none to the list).
     fn ops(src: &str) -> Vec<&'static str> {
+        let plain = ops_of(module(src));
         let mut m = module(src);
+        crate::loops::rotate_loops(&mut m);
+        assert_eq!(ops_of(m), plain, "rotated loops prove differently: {src}");
+        plain
+    }
+
+    fn ops_of(mut m: Module) -> Vec<&'static str> {
         prove_checks(&mut m);
         crate::verify::verify_module(&m).expect("still valid");
         let mut v = Vec::new();

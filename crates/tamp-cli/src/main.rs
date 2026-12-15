@@ -23,7 +23,8 @@ commands:
 
 options:
   --diagnostics=human|json   diagnostic format on stderr (default: human)
-  -O0                        disable inlining and backend optimizations
+  -O0                        disable inlining, loop rotation and backend
+                             optimizations
   --version                  print the compiler version
 ";
 
@@ -237,10 +238,11 @@ fn execute(args: &Args, source: &str, r: &mut Reporter) -> ExitCode {
     }
 
     let mut module = tamp_ir::lower_program(&hir);
-    // Inline small functions (not at -O0), remove checks that cannot fail,
-    // then verify the result.
+    // Inline small functions and rotate loops (not at -O0), remove checks
+    // that cannot fail, then verify the result.
     if args.opt == OptLevel::Speed {
         tamp_ir::inline::inline_calls(&mut module);
+        tamp_ir::loops::rotate_loops(&mut module);
     }
     tamp_ir::ranges::prove_checks(&mut module);
     if let Err(errs) = tamp_ir::verify::verify_module(&module) {

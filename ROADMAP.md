@@ -20,7 +20,7 @@ Milestones are ordered; each ends with its tests passing in CI.
 - A first generation-accuracy experiment (research question 2).
 - Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
   rustc without checks on eight loop programs, 3.51 on recursive calls):
-  loop shape and address computation in inner loops (`matmul`), and the
+  loop rotation closed most of `matmul`'s gap (decision 0014); next, the
   cost of calls that cannot be inlined (`tak`). Overflow checks
   themselves are within 4% of wrapping arithmetic on benchmark 0.
 

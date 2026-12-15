@@ -40,3 +40,6 @@ First implementation:
   to run to its end or to a trap.
 - Small functions that make no calls are inlined at the default
   optimization level (decision 0013).
+- Loops test their condition at the bottom at the default optimization
+  level (loop rotation, decision 0014), and native code lets Cranelift
+  see loop-invariant values: `matmul` 17-41% faster, `sieve` 25%.

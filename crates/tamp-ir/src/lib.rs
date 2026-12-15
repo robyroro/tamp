@@ -10,6 +10,7 @@ pub mod float;
 pub mod inline;
 pub mod interp;
 pub mod ir;
+pub mod loops;
 pub mod lower;
 pub mod print;
 pub mod ranges;

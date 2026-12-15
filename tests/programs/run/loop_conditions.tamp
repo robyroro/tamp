@@ -1,0 +1,28 @@
+// Loop conditions that print and trap: each is evaluated once before
+// every iteration and once more at the exit, also when loops are rotated.
+// stdout: 0
+// stdout: 1
+// stdout: 2
+// stdout: 3
+// stdout: 10
+// stdout: 0
+// stdout: 2
+// stdout: 4
+// stdout: 6
+// stdout: 99
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn c(x:i64,n:i64)->bool{print(x);x<n}
+fn main(){
+  var i=0;
+  while c(i,3){i=i+1;}
+  var s=0;
+  for k in 0..5{if k==2{continue;}s=s+k;}
+  print(s+2);
+  var j=0;
+  while c(j,5){j=j+2;if j>100{break;}}
+  print(99);
+  var b:i8=120;
+  while (b+1)>0{b=b+1;}
+  print(b);
+}

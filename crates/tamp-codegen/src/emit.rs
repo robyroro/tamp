@@ -163,6 +163,15 @@ pub(crate) fn define_function(
         .map_err(|e| describe_module_error(&e))
 }
 
+/// Successor blocks of a terminator, one entry per edge.
+fn successors(t: &Terminator) -> Vec<air::BlockId> {
+    match *t {
+        Terminator::Jump(to) => vec![to],
+        Terminator::Branch { then, els, .. } => vec![then, els],
+        Terminator::Return(_) | Terminator::Unreachable => vec![],
+    }
+}
+
 impl Cx<'_, '_> {
     fn translate(&mut self) {
         let blocks: Vec<Block> = self.f.blocks.iter().map(|_| self.b.create_block()).collect();
@@ -217,6 +226,28 @@ impl Cx<'_, '_> {
         }
         self.b.ins().jump(entry, &[]);
 
+        // Seal each block as soon as its last incoming edge has been
+        // emitted. Sealing early lets cranelift-frontend remove block
+        // parameters that only pass a value through a loop unchanged;
+        // sealing everything at the end leaves some of them, which hides
+        // loop-invariant values from Cranelift's loop-invariant code
+        // motion. Blocks created during translation (checks, fills) are
+        // sealed at the end.
+        let mut incoming = vec![0u32; blocks.len()];
+        incoming[0] = 1;
+        for block in &self.f.blocks {
+            for s in successors(&block.term) {
+                incoming[s.0 as usize] += 1;
+            }
+        }
+        let mut arrive = |b: &mut FunctionBuilder, to: usize| {
+            incoming[to] -= 1;
+            if incoming[to] == 0 {
+                b.seal_block(blocks[to]);
+            }
+        };
+        arrive(&mut self.b, 0);
+
         for (bi, block) in self.f.blocks.iter().enumerate() {
             self.b.switch_to_block(blocks[bi]);
             for inst in &block.insts {
@@ -239,6 +270,9 @@ impl Cx<'_, '_> {
                 Terminator::Unreachable => {
                     self.b.ins().trap(unreachable_code());
                 }
+            }
+            for s in successors(&block.term) {
+                arrive(&mut self.b, s.0 as usize);
             }
         }
 

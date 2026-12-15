@@ -52,7 +52,8 @@ Soundness rules:
     through `h`;
   - it has a counter: a local that the loop changes only by adding a
     positive constant without wrapping, with one such addition on every
-    cycle through `h`;
+    cycle through `h` (an addition in `h` itself is on all of them, as in
+    a rotated loop, decision 0014);
   - `s` is changed in the loop only by `s = s ± t`, is read nowhere else
     in the loop, and each such place is on no cycle that avoids `h`.
 
