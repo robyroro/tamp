@@ -130,8 +130,7 @@ depth-first search.
 
 ## Conclusion
 
-Adopted. `matmul` comes close to rustc's time on this machine (0.116 s
-here; rustc without checks had medians of 0.114 s and 0.127 s in
-benchmark 1's two recorded runs, measured on other occasions), and three
-programs dominated by tight loops are 25-29% faster. Benchmark 1 run 3
-measures both in the same session.
+Adopted. Three programs dominated by tight loops are 25-29% faster, and
+`matmul` 40% at the benchmarked placement. Benchmark 1 run 3, which
+measures Tamp and rustc in the same session, puts `matmul` at 1.23 times
+rustc without checks (1.75 in run 2): most of the gap, not all of it.

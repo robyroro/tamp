@@ -173,6 +173,44 @@ Check sites proven unnecessary are now 24 / 30 overflow checks in
 checks not proven there belong to the original functions, which are still
 compiled though no longer called. The other programs are unchanged.
 
+## Run 3 (2026-12-15, commit e61e422): after loop rotation
+
+Loops now test their condition at the bottom, and Cranelift sees
+loop-invariant values (decision 0014;
+[experiment](../experiments/loop-rotation/README.md)). Same machine and
+command. Data:
+[results/2026-12-15-windows-e61e422.csv](results/2026-12-15-windows-e61e422.csv),
+[summary](results/2026-12-15-windows-e61e422.md).
+
+| program | tamp (s) | rust unchecked (s) | rust checked (s) | tamp / rust unchecked, run 3 | run 2 |
+|---|---|---|---|---|---|
+| crc32 | 0.222 | 0.223 | 0.223 | 0.99 | 0.98 |
+| spectral | 0.076 | 0.074 | 0.078 | 1.02 | 1.02 |
+| bsearch | 0.203 | 0.191 | 0.196 | 1.06 | 1.13 |
+| mandel | 0.169 | 0.159 | 0.160 | 1.06 | 1.06 |
+| lcs | 0.194 | 0.178 | 0.183 | **1.09** | 1.23 |
+| hashprobe | 0.131 | 0.115 | 0.114 | 1.14 | 1.13 |
+| matmul | 0.117 | 0.095 | 0.099 | **1.23** | 1.75 |
+| heapsort | 0.151 | 0.113 | 0.113 | 1.34 | 1.29 |
+| tak | 0.180 | 0.033 | 0.114 | 5.48 | 3.51 |
+
+This whole run was faster than run 2: the median times of the two Rust
+variants fell by 11-27% on the programs other than `tak`, and Tamp's by
+11-27% on `crc32`, `mandel` and `spectral`, whose code the change leaves
+as it was (within 1% in the experiment's interleaved A/B). Ratios are
+again what is compared. `matmul` went from 1.75 to 1.23 times rustc, and
+`lcs` from 1.23 to 1.09, in line with the experiment (0.60 and 0.88 of the
+previous Tamp time). `tak` is recursive and unaffected; its ratio rose
+because rustc's unchecked build ran 43% faster than in run 2 against
+12-18% for Tamp and rustc's checked build, a swing in one Rust time of the
+kind noted under run 2. `heapsort` moved from 1.29 to 1.34; the
+experiment measured it 2.5% faster than before the change.
+
+Tamp is now 0.99-1.34 times rustc on the eight loop programs. Check sites
+proven unnecessary are as in run 2 except that `hashprobe` (15 / 15
+bounds) and `heapsort` (8 / 23 overflow) count the copies of rotated loop
+conditions, which range analysis proves as it did the originals.
+
 ## Threats to validity
 
 - Nine programs, written by the experimenter, small and single-file; the
