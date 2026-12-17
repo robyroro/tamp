@@ -211,6 +211,49 @@ proven unnecessary are as in run 2 except that `hashprobe` (15 / 15
 bounds) and `heapsort` (8 / 23 overflow) count the copies of rotated loop
 conditions, which range analysis proves as it did the originals.
 
+## Run 4 (2026-12-17, commit ea8ad3c): after tail calls and grouped stack checks
+
+A function's call to itself as its last action is now a jump, and native
+code checks the stack budget once per block of calls (decision 0015;
+[experiment](../experiments/tail-calls/README.md)). Same machine and
+command. Data:
+[results/2026-12-17-windows-ea8ad3c.csv](results/2026-12-17-windows-ea8ad3c.csv),
+[summary](results/2026-12-17-windows-ea8ad3c.md). The summary's
+"uncommitted changes" is the change to `tak.rs` below, recorded with this
+run.
+
+**The Rust `tak` was wrong in runs 1-3.** Only the loop's inputs went
+through `black_box`, so rustc without overflow checks could prove `tak`
+pure and, as its assembly shows, called it twice (once for each value of
+`a + (i % 2)`) instead of 20 times; with overflow checks it could not,
+which is where `rust checked / unchecked` of 2.8-4.3 came from. `tak.rs`
+now passes each first argument through `black_box`. rustc's unchecked
+`tak` went from 0.033 s to 0.134 s and is now level with the checked one
+(1.00), and `tak`'s ratios of runs 1-3 (4.33, 3.51, 5.48) overstated the
+gap. The other programs' Rust code is unchanged.
+
+| program | tamp (s) | rust unchecked (s) | rust checked (s) | tamp / rust unchecked, run 4 | run 3 |
+|---|---|---|---|---|---|
+| crc32 | 0.233 | 0.236 | 0.234 | 0.99 | 0.99 |
+| spectral | 0.083 | 0.082 | 0.087 | 1.02 | 1.02 |
+| mandel | 0.174 | 0.166 | 0.165 | 1.05 | 1.06 |
+| bsearch | 0.213 | 0.200 | 0.205 | 1.06 | 1.06 |
+| lcs | 0.198 | 0.181 | 0.188 | 1.09 | 1.09 |
+| hashprobe | 0.135 | 0.122 | 0.120 | 1.10 | 1.14 |
+| matmul | 0.123 | 0.103 | 0.103 | 1.19 | 1.23 |
+| heapsort | 0.157 | 0.118 | 0.120 | 1.33 | 1.34 |
+| tak | 0.185 | 0.134 | 0.134 | **1.39** | (5.48, old Rust) |
+
+`tak`'s times shifted during the run for all three variants together:
+runs 0-3 took 0.185-0.192 s (Tamp) and 0.134-0.151 s (Rust), runs 4-6
+0.147-0.166 s and 0.117-0.120 s. Within each run Tamp is 1.23-1.41 times
+rustc. The experiment measured Tamp's `tak` at 0.149 s, the fast end of
+this range. The eight loop programs moved by 0-4% in ratio, as expected
+from a change that leaves their loops alone.
+
+Tamp is 0.99-1.33 times rustc on the eight loop programs and 1.39 on
+`tak`. Check sites proven unnecessary are as in run 3.
+
 ## Threats to validity
 
 - Nine programs, written by the experimenter, small and single-file; the

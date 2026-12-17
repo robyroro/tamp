@@ -19,10 +19,13 @@ Milestones are ordered; each ends with its tests passing in CI.
 - Tokenization study repeated with at least two more tokenizer families.
 - A first generation-accuracy experiment (research question 2).
 - Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
-  rustc without checks on eight loop programs, 3.51 on recursive calls):
-  loop rotation brought `matmul` from 1.75 to 1.23 (run 3, decision
-  0014); next, the cost of calls that cannot be inlined (`tak`). Overflow checks
-  themselves are within 4% of wrapping arithmetic on benchmark 0.
+  rustc without checks on eight loop programs): loop rotation brought
+  `matmul` from 1.75 to 1.23 (run 3, decision 0014); self tail calls as
+  loops and grouped stack checks made `tak` 20% faster (run 4, decision
+  0015), where Tamp is 1.39 times rustc once the Rust version is
+  measured correctly. Next: `heapsort` (1.33) and `matmul` (1.19).
+  Overflow checks themselves are within 4% of wrapping arithmetic on
+  benchmark 0.
 
 ## Later
 
