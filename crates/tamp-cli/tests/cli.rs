@@ -57,14 +57,16 @@ fn interpreter_limits_exit_4() {
     assert_eq!(r.status, 4);
     assert!(r.stderr.contains("TAMP-E0801"), "{}", r.stderr);
 
-    let p = write("deep", "fn f(n:i64)->i64{f(n+1)}fn main(){print(f(0));}");
+    // Not tail calls (`+1` after them): a call to itself as a function's
+    // last action becomes a loop and would run until `n` overflows.
+    let p = write("depth", "fn f(n:i64)->i64{f(n+1)+1}fn main(){print(f(0));}");
     let r = tamp(&["interp", "--max-call-depth", "50", "--diagnostics=json", &p]);
     assert_eq!(r.status, 4);
     assert!(r.stderr.contains("TAMP-E0802"), "{}", r.stderr);
 
     let p = write(
         "big",
-        "fn f(n:i64)->i64{let a=[n;8192];f(a[0]+1)}fn main(){print(f(0));}",
+        "fn f(n:i64)->i64{let a=[n;8192];f(a[0]+1)+1}fn main(){print(f(0));}",
     );
     let r = tamp(&["interp", "--max-memory", "100000000", "--diagnostics=json", &p]);
     assert_eq!(r.status, 4);
@@ -144,6 +146,35 @@ fn stack_exhaustion_is_a_trap_in_native_code() {
     assert_eq!(
         (r.status, r.stdout.as_str(), r.stderr.as_str()),
         (101, "1\n", "tamp: trap: stack_overflow\n")
+    );
+
+    // Calls with no branch between them are checked together, for the
+    // largest frame, before the first: `s()` and `print(a)` never run
+    // (at -O0, where `s` is not inlined).
+    let grouped = write(
+        "grouped",
+        &format!(
+            "fn s()->i64{{1}}fn g()->i64{{{arrays}a0[0]+a69[1]}}fn main(){{print(1);let a=s();print(a);print(g());}}"
+        ),
+    );
+    let r = tamp(&["run", "-O0", &grouped]);
+    assert_eq!(
+        (r.status, r.stdout.as_str(), r.stderr.as_str()),
+        (101, "1\n", "tamp: trap: stack_overflow\n")
+    );
+
+    // A call to itself as a function's last action reuses its frame, with
+    // optimizations only.
+    let tail = write(
+        "tail",
+        "fn d(n:i64,acc:i64)->i64{if n==0{acc}else{d(n-1,acc+1)}}fn main(){print(d(10000000,0));}",
+    );
+    let r = tamp(&["run", &tail]);
+    assert_eq!((r.status, r.stdout.as_str()), (0, "10000000\n"));
+    let r = tamp(&["run", "-O0", &tail]);
+    assert_eq!(
+        (r.status, r.stderr.as_str()),
+        (101, "tamp: trap: stack_overflow\n")
     );
 
     // Moderate recursion is unaffected.

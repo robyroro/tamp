@@ -14,6 +14,7 @@ pub mod loops;
 pub mod lower;
 pub mod print;
 pub mod ranges;
+pub mod tailcalls;
 pub mod verify;
 
 pub use ir::Module;

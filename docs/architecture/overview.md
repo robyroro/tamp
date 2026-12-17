@@ -2,7 +2,7 @@
 
 ```
 source ──lex──▶ tokens ──parse──▶ AST ──check──▶ typed HIR ──lower──▶ IR
-    ──inline, rotate loops (not at -O0)──▶ IR ──ranges──▶ IR ──verify──▶ IR
+    ──inline, loop tail calls, rotate loops (not at -O0)──▶ IR ──ranges──▶ IR ──verify──▶ IR
                                │
              ┌─────────────────┴─────────────────┐
              ▼                                   ▼
@@ -15,7 +15,7 @@ source ──lex──▶ tokens ──parse──▶ AST ──check──▶ t
 | `tamp-diagnostics` | spans, the diagnostic type, the code registry, human and JSON renderers |
 | `tamp-syntax` | lexer, recursive-descent parser, AST, canonical printer |
 | `tamp-sema` | name resolution, type checking, typed HIR |
-| `tamp-ir` | IR, lowering from HIR, inlining, loop rotation, range analysis, verifier, text printer, reference interpreter |
+| `tamp-ir` | IR, lowering from HIR, inlining, self tail calls, loop rotation, range analysis, verifier, text printer, reference interpreter |
 | `tamp-codegen` | IR to Cranelift, generated runtime, platform linker invocation |
 | `tamp-cli` | the `tamp` binary |
 

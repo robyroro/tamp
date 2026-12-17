@@ -306,12 +306,17 @@ from the stack pointer at process entry. Before every call, including the
 call to `main`, the caller checks that the callee's frame fits in what is
 left of the budget, using a conservative estimate of the frame size (its
 arrays, 16 bytes per scalar local and temporary, and 4 KiB). If it does
-not, the program traps with `stack_overflow`. How deep a recursion can go
-therefore depends on frame sizes and the optimization level (which also
-decides whether small functions are inlined), but running out of stack is
-always this trap, never a crash: for example, a recursive
-function with one integer parameter reaches a depth of about 65,000 with
-optimizations and 87,000 without (measured on x86-64 Windows).
+not, the program traps with `stack_overflow`. Calls in the same
+straight-line stretch of code (no branch between them) are checked
+together, before the first of them, for the largest of their frames, so
+the trap can come before effects between those calls. How deep a
+recursion can go therefore depends on frame sizes and the optimization
+level, which also decides whether small functions are inlined and whether
+a function's call to itself as its last action reuses its frame (then the
+recursion needs no stack at all). Running out of stack is always this
+trap, never a crash: for example, a recursive function with one integer
+parameter reaches a depth of about 65,000 with optimizations and 87,000
+without (measured on x86-64 Windows).
 
 The budget relies on the real stack being larger, which holds for the
 default 8 MiB main-thread stacks of Linux and macOS and for Windows

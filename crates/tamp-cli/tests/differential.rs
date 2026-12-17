@@ -277,9 +277,22 @@ fn generate(seed: u64) -> String {
         g.out = saved;
         e
     };
-    g.vars.clear();
     let t = ty.name;
-    let _ = write!(g.out, "fn g(x:{t},y:{t})->{t}{{{body}}}\nfn main(){{");
+    if g.rng.chance(50) {
+        g.vars.clear();
+        let _ = write!(g.out, "fn g(x:{t},y:{t})->{t}{{{body}}}\nfn main(){{");
+    } else {
+        // A helper that calls itself as its last action, a few times, with
+        // new arguments computed (and possibly trapping) each time.
+        let (e1, e2) = (g.leafless_helper(), g.leafless_helper());
+        g.vars.clear();
+        let n = g.rng.below(5);
+        let _ = write!(
+            g.out,
+            "fn r(x:{t},y:{t},n:i64)->{t}{{if n<=0{{{body}}}else{{r({e1},{e2},n-1)}}}}\n\
+             fn g(x:{t},y:{t})->{t}{{r(x,y,{n})}}\nfn main(){{"
+        );
+    }
     let init: Vec<String> = (0..5).map(|_| g.literal()).collect();
     let _ = write!(g.out, "var a:[{t};5]=[{}];", init.join(","));
     let k = 4 + g.rng.below(8);

@@ -20,3 +20,4 @@ superseded; a changed decision gets a new record.
 | [0012](0012-range-analysis.md) | Removing run-time checks proven unnecessary | accepted |
 | [0013](0013-inlining.md) | Inlining small leaf functions | accepted |
 | [0014](0014-loop-rotation.md) | Loop rotation | accepted |
+| [0015](0015-tail-calls-and-grouped-stack-checks.md) | Self tail calls as loops, and grouped stack checks | accepted |

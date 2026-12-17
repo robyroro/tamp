@@ -43,3 +43,7 @@ First implementation:
 - Loops test their condition at the bottom at the default optimization
   level (loop rotation, decision 0014), and native code lets Cranelift
   see loop-invariant values: `matmul` 17-41% faster, `sieve` 25%.
+- A function's call to itself as its last action becomes a jump at the
+  default optimization level, so tail recursion needs no stack, and
+  native code checks the stack budget once per block of calls instead of
+  before every call (decision 0015): `tak` 20% faster, `fib` 6-8%.

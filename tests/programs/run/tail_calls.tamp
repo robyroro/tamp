@@ -1,0 +1,26 @@
+// Functions that call themselves as their last action: the same output
+// and trap with tail calls turned into loops (default) and without (-O0).
+// stdout: 21
+// stdout: 3
+// stdout: 2
+// stdout: 1
+// stdout: 5050
+// stdout: 21
+// stdout: 5
+// stdout: 127
+// stderr: tamp: trap: integer_overflow
+// exit: 101
+fn gcd(a:u64,b:u64)->u64{if b==0{a}else{gcd(b,a%b)}}
+fn count(n:i64){if n>0{print(n);count(n-1);}}
+fn sum(n:i64,acc:i64)->i64{if n==0{return acc;}sum(n-1,acc+n)}
+fn swap(a:i64,b:i64,n:i64)->i64{if n==0{(a*10)+b}else{swap(b,a,n-1)}}
+fn tak(x:i64,y:i64,z:i64)->i64{if y<x{tak(tak(x-1,y,z),tak(y-1,z,x),tak(z-1,x,y))}else{z}}
+fn up(x:i8)->i8{if x==127{print(x);}up(x+1)}
+fn main(){
+  print(gcd(1071,462));
+  count(3);
+  print(sum(100,0));
+  print(swap(1,2,3));
+  print(tak(12,8,4));
+  print(up(100));
+}

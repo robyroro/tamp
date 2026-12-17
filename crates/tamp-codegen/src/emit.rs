@@ -123,6 +123,10 @@ struct Cx<'a, 'b> {
     storage: Vec<Storage>,
     temps: Vec<Option<Value>>,
     trap_blocks: HashMap<TrapKind, Block>,
+    /// Stack the calls of the current block need, until the first of them
+    /// has checked it. The stack pointer does not move within a function
+    /// body, so one check for the largest callee frame covers them all.
+    stack_check_due: Option<u64>,
 }
 
 pub(crate) fn define_function(
@@ -153,6 +157,7 @@ pub(crate) fn define_function(
             storage: Vec::new(),
             temps: vec![None; f.temps.len()],
             trap_blocks: HashMap::new(),
+            stack_check_due: None,
         };
         cx.translate();
         cx.b.seal_all_blocks();
@@ -250,6 +255,14 @@ impl Cx<'_, '_> {
 
         for (bi, block) in self.f.blocks.iter().enumerate() {
             self.b.switch_to_block(blocks[bi]);
+            self.stack_check_due = block
+                .insts
+                .iter()
+                .filter_map(|i| match i {
+                    Inst::Call { func, .. } => Some(self.frames[func.0 as usize]),
+                    _ => None,
+                })
+                .max();
             for inst in &block.insts {
                 self.inst(inst);
             }
@@ -508,9 +521,10 @@ impl Cx<'_, '_> {
             }
             Inst::FillArray { array, value } => self.fill(*array, *value),
             Inst::Call { dst, func, args } => {
-                let needed = self.frames[func.0 as usize];
-                let over = stack_exhausted(&mut self.b, self.obj, self.rt, needed);
-                self.trap_if(over, TrapKind::StackOverflow);
+                if let Some(needed) = self.stack_check_due.take() {
+                    let over = stack_exhausted(&mut self.b, self.obj, self.rt, needed);
+                    self.trap_if(over, TrapKind::StackOverflow);
+                }
                 let mut vals = Vec::new();
                 for a in args {
                     vals.push(match a {
