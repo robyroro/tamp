@@ -9,7 +9,7 @@ Milestones are ordered; each ends with its tests passing in CI.
 | 2. Semantics | name resolution, type checking, typed HIR | done |
 | 3. IR | lowering, verifier, reference interpreter | done |
 | 4. Native code | Cranelift backend, generated runtime, linking | done; tested in CI on Linux (x86-64), macOS (arm64) and Windows (x86-64) |
-| 5. Testing | golden programs, reject corpus, differential testing, determinism | done; fuzzing of the parser with a coverage-guided fuzzer is pending |
+| 5. Testing | golden programs, reject corpus, differential testing, determinism, coverage-guided fuzzing | done |
 | 6. Tooling | `tamp` CLI, JSON diagnostics | done; structural representation (ADR 0008) pending |
 | 7. Publication | name, license, public repository, CI running | done: Tamp, MIT OR Apache-2.0, github.com/robyroro/tamp, CI green |
 | 8. 0.1.0 | criteria below | not started |

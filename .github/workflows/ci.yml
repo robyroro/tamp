@@ -38,3 +38,22 @@ jobs:
         env:
           TAMP_DIFF_CASES: "200"
           TAMP_DIFF_SEED: "4242"
+
+  # Coverage-guided fuzzing (fuzz/README.md), a minute per target, starting
+  # from the repository's programs. cargo-fuzz needs a nightly compiler.
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@nightly
+      - run: cargo install cargo-fuzz --locked
+      - name: Fuzz the parser
+        run: cargo fuzz run parse fuzz/corpus/parse tests/programs examples -- -dict=fuzz/tamp.dict -max_len=4096 -max_total_time=60
+      - name: Fuzz the front end and IR passes
+        run: cargo fuzz run pipeline fuzz/corpus/pipeline tests/programs examples -- -dict=fuzz/tamp.dict -max_len=4096 -max_total_time=60
+      - name: Keep failing inputs
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: fuzz-artifacts
+          path: fuzz/artifacts

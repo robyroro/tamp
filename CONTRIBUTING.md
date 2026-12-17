@@ -24,6 +24,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 printer's digit algorithm against Rust's formatter on every positive finite
 `f32` (about two minutes on a 6-core machine).
 
+[fuzz/README.md](fuzz/README.md) describes the coverage-guided fuzz
+targets for the front end and IR passes, which need a nightly compiler
+and cargo-fuzz.
+
 ## Changes
 
 - Language changes start with the specification: update SPECIFICATION.md in

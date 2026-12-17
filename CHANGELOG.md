@@ -47,3 +47,6 @@ First implementation:
   default optimization level, so tail recursion needs no stack, and
   native code checks the stack budget once per block of calls instead of
   before every call (decision 0015): `tak` 20% faster, `fib` 6-8%.
+- Coverage-guided fuzzing (cargo-fuzz) of the parser, printer and
+  diagnostics, and of type checking, lowering and the IR passes against
+  the interpreter; CI fuzzes each target for a minute.

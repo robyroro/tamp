@@ -1,0 +1,36 @@
+[package]
+name = "tamp-fuzz"
+description = "Coverage-guided fuzz targets for the Tamp front end and IR (cargo-fuzz)"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+tamp-diagnostics = { path = "../crates/tamp-diagnostics" }
+tamp-syntax = { path = "../crates/tamp-syntax" }
+tamp-sema = { path = "../crates/tamp-sema" }
+tamp-ir = { path = "../crates/tamp-ir" }
+
+# Not a member of the main workspace: it needs a nightly compiler, and
+# `cargo build` and `cargo test` at the top level must not.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "parse"
+path = "fuzz_targets/parse.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pipeline"
+path = "fuzz_targets/pipeline.rs"
+test = false
+doc = false
+bench = false
