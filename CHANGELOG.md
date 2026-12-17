@@ -50,3 +50,7 @@ First implementation:
 - Coverage-guided fuzzing (cargo-fuzz) of the parser, printer and
   diagnostics, and of type checking, lowering and the IR passes against
   the interpreter; CI fuzzes each target for a minute.
+- Tokenization study 1: the same corpus on OpenAI (`o200k_base`,
+  `cl100k_base`), DeepSeek-V3 and Mistral Nemo tokenizers; Tamp's syntax
+  takes 0.64-0.68 of Rust's tokens on all six tokenizers measured. The
+  Qwen3 tokenizer reconstructed from GGUF matches its upstream exactly.

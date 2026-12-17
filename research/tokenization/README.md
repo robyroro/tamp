@@ -5,6 +5,10 @@ are token counts for a small hand-written corpus. They say nothing about
 whether a model writes correct programs in a given syntax; that question needs
 generation experiments (see `research/README.md`).
 
+[Study 1](#study-1-four-more-tokenizer-families-2026-12-18), at the end,
+repeats the measurement with four more tokenizer families and validates
+the `qwen3` reconstruction.
+
 ## Question
 
 For the same set of small programs, how many tokens does each candidate Tamp
@@ -119,3 +123,104 @@ Raw per-program counts are in `results/tokens.csv`, and the table below is
   (teaching the syntax) are not counted.
 - Baseline layouts approximate the standard formatters by hand; they were not
   produced by running rustfmt, clang-format or black.
+
+# Study 1: four more tokenizer families (2026-12-18)
+
+## Question
+
+Do study 0's results hold for tokenizer families that group digits
+differently, and is the GGUF reconstruction of `qwen3` exact?
+
+## Tokenizers
+
+The two of study 0, and four more, run from their published form:
+
+| label | source | family | vocab |
+|---|---|---|---|
+| `qwen3` | as in study 0 (reconstructed from GGUF) | byte-level BPE, single digits | 151,936 |
+| `gemma4` | as in study 0 (reconstructed from GGUF) | SentencePiece-style BPE, single digits | 262,144 |
+| `o200k` | OpenAI `o200k_base` through `tiktoken` 0.14.0 | byte-level BPE, digits in groups of up to 3 | 200,019 |
+| `cl100k` | OpenAI `cl100k_base` through `tiktoken` 0.14.0 | byte-level BPE, digits in groups of up to 3 | 100,277 |
+| `deepseek_v3` | `deepseek-ai/DeepSeek-V3` `tokenizer.json` (Hugging Face, sha256 `621ac2e32d0dba65...`) | byte-level BPE, digits in groups of up to 3 | 128,815 |
+| `mistral_nemo` | `mistralai/Mistral-Nemo-Instruct-2407` `tokenizer.json` (Hugging Face, sha256 `e11c71726323d33d...`) | byte-level BPE (Tekken), single digits | 131,072 |
+
+Each file's digest (or, for `tiktoken`, a digest of the vocabulary) is in
+the `tokenizer_sha256_16` column of the results. Not measured: Llama 3 and
+Gemma's upstream tokenizers (their Hugging Face repositories require
+accepting a licence) and Anthropic's (only reachable through a hosted API).
+
+## Reconstruction check
+
+`tools/compare_tokenizers.py` encodes every program of every corpus file,
+every corpus file whole, and twelve extra strings (long numbers, whitespace
+runs and `\r\n`, contractions in mixed case, accented, CJK, Greek and
+Cyrillic text, emoji) with two tokenizers and compares the token ids.
+`qwen3` (reconstructed) against the upstream `Qwen/Qwen3-4B`
+`tokenizer.json` (sha256 `aeb13307a71acd8f...`): 122 texts, 9,174
+tokens, **no difference**. The upstream file was not used for the counts
+below because it gives the same ones. `gemma4` remains checked only by
+round-trip decoding.
+
+## Reproduce
+
+```
+pip install tokenizers tiktoken
+# Upstream tokenizer.json files from huggingface.co/<repo>/resolve/main/tokenizer.json
+# into .cache/hf/<owner>_<repo>/tokenizer.json.
+python tools/compare_tokenizers.py .cache/qwen3.json .cache/hf/Qwen_Qwen3-4B/tokenizer.json
+TIKTOKEN_CACHE_DIR=.cache/tiktoken python tools/measure.py --out study1-tokens.csv \
+    qwen3=.cache/qwen3.json gemma4=.cache/gemma4.json \
+    o200k=tiktoken:o200k_base cl100k=tiktoken:cl100k_base \
+    deepseek_v3=.cache/hf/deepseek-ai_DeepSeek-V3/tokenizer.json \
+    mistral_nemo=.cache/hf/mistralai_Mistral-Nemo-Instruct-2407/tokenizer.json
+```
+
+Run with only `qwen3` and `gemma4`, the extended `measure.py` reproduces
+study 0's `results/tokens.csv` exactly. Raw counts:
+[results/study1-tokens.csv](results/study1-tokens.csv); summary:
+[results/study1-summary.md](results/study1-summary.md).
+
+## Results
+
+Tokens relative to Rust (totals over the ten programs are in the summary):
+
+| representation | qwen3 | gemma4 | o200k | cl100k | deepseek_v3 | mistral_nemo |
+|---|---|---|---|---|---|---|
+| ablation_a_wordtypes | 0.57 | 0.61 | 0.60 | 0.60 | 0.60 | 0.59 |
+| ablation_a_noarrow | 0.64 | 0.68 | 0.63 | 0.63 | 0.62 | 0.67 |
+| **cand_a_compact** | **0.66** | **0.68** | **0.64** | **0.64** | **0.64** | **0.67** |
+| cand_prefix_call | 0.73 | 0.77 | 0.72 | 0.71 | 0.74 | 0.76 |
+| cand_positional | 0.76 | 0.69 | 0.75 | 0.75 | 0.73 | 0.76 |
+| python | 0.80 | 0.77 | 0.83 | 0.83 | 0.83 | 0.79 |
+| cand_s_expr | 0.83 | 0.74 | 0.82 | 0.82 | 0.84 | 0.83 |
+| cand_a_block | 0.98 | 0.99 | 0.98 | 0.98 | 0.98 | 0.98 |
+| rust | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
+| c | 1.14 | 1.20 | 1.12 | 1.12 | 1.12 | 1.14 |
+
+## Observations
+
+1. **Candidate A's advantage holds across all six tokenizers:** 0.64-0.68
+   of Rust's tokens. Candidate A and its ablations are the cheapest forms,
+   and the multi-line layout, Rust and C the costliest, in the same order
+   on every tokenizer; the forms in between (prefix calls, positional,
+   Python, S-expressions) change places from one tokenizer to another.
+2. **Layout still dominates.** The multi-line layout of the same grammar
+   costs 1.45-1.53 times the compact one on every tokenizer, and is within
+   2% of Rust.
+3. **Digit grouping decides the word-types ablation.** The three
+   single-digit tokenizers encode `i64` as `i`, `6`, `4`; `o200k`,
+   `cl100k` and `deepseek_v3` as `i`, `64`. Spelling types as words
+   (`int`) saves 10-12% on the first group (qwen3 12.3%, gemma4 10.3%,
+   mistral_nemo 11.9%) and 6.5-6.6% on the second. The saving is real on
+   every tokenizer but halves where digits are grouped; it remains
+   recorded and not acted on, since it would also lose the width in the
+   type's name.
+4. **Dropping `->` saves 0.2-2.5%**, within corpus noise, as in study 0.
+
+## Threats to validity
+
+- The corpus is unchanged: ten small programs by the experimenter.
+- `gemma4`'s reconstruction is not checked against its upstream tokenizer.
+- Six tokenizers from five families; Llama 3 and Anthropic's are missing.
+- Token count remains a proxy for cost; it says nothing about whether
+  models write the syntax correctly (research question 2).

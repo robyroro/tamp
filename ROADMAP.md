@@ -4,7 +4,7 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 | milestone | content | status |
 |---|---|---|
-| 0. Research | prior art, naming search, tokenization study 0 | done (more tokenizers pending) |
+| 0. Research | prior art, naming search, tokenization studies 0 and 1 | done |
 | 1. Front end | lexer, parser, canonical printer, diagnostics | done |
 | 2. Semantics | name resolution, type checking, typed HIR | done |
 | 3. IR | lowering, verifier, reference interpreter | done |
@@ -16,7 +16,9 @@ Milestones are ordered; each ends with its tests passing in CI.
 
 ## Before 0.1.0
 
-- Tokenization study repeated with at least two more tokenizer families.
+- Tokenization study repeated with at least two more tokenizer families:
+  done (study 1: OpenAI, DeepSeek and Mistral tokenizers, and the Qwen3
+  reconstruction checked against its upstream tokenizer).
 - A first generation-accuracy experiment (research question 2).
 - Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
   rustc without checks on eight loop programs): loop rotation brought

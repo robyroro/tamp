@@ -9,7 +9,7 @@ data shows.
 
 1. **Token cost.** Does a syntax designed for compactness reduce the tokens a
    model must read and write for the same program, across tokenizer
-   families? (Study 0: [tokenization](tokenization/README.md).)
+   families? (Studies 0 and 1: [tokenization](tokenization/README.md).)
 2. **Generation accuracy.** Do models write correct Tamp more or less often
    than equivalent Rust, C or Python, given the same instructions? Do the
    grouping rules (no implicit precedence) reduce or increase errors?
@@ -22,10 +22,12 @@ data shows.
 ## Hypotheses (not yet tested unless marked)
 
 - H1: Compact keyword-and-infix syntax costs fewer tokens than Rust for the
-  same programs. *Supported on one corpus with two tokenizer families
-  (study 0); not yet tested on others.*
+  same programs. *Supported on one corpus with six tokenizers from five
+  families (studies 0 and 1): 0.64-0.68 of Rust's tokens on every one.
+  Not yet tested on other corpora.*
 - H2: Layout (whitespace) is a larger share of token cost than keyword
-  choice. *Supported in study 0.*
+  choice. *Supported in studies 0 and 1: the multi-line layout costs
+  1.45-1.53 times the compact one on all six tokenizers.*
 - H3: Requiring explicit grouping does not reduce first-attempt correctness
   of model-written code. *Untested.*
 - H4: JSON diagnostics with edit suggestions reduce repair iterations
