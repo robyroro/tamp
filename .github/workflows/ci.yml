@@ -47,6 +47,8 @@ jobs:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@nightly
       - run: cargo install cargo-fuzz --locked
+      # The working corpora are not checked in; libFuzzer needs them to exist.
+      - run: mkdir -p fuzz/corpus/parse fuzz/corpus/pipeline
       - name: Fuzz the parser
         run: cargo fuzz run parse fuzz/corpus/parse tests/programs examples -- -dict=fuzz/tamp.dict -max_len=4096 -max_total_time=60
       - name: Fuzz the front end and IR passes

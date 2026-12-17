@@ -18,12 +18,14 @@ on generated programs.
 ```
 rustup toolchain install nightly --profile minimal
 cargo install cargo-fuzz --locked
+mkdir -p fuzz/corpus/parse fuzz/corpus/pipeline
 cargo +nightly fuzz run parse fuzz/corpus/parse tests/programs examples -- -dict=fuzz/tamp.dict -max_len=4096 -max_total_time=600
 cargo +nightly fuzz run pipeline fuzz/corpus/pipeline tests/programs examples -- -dict=fuzz/tamp.dict -max_len=4096 -max_total_time=600
 ```
 
 The first directory is the working corpus, which libFuzzer fills with
-inputs that reach new code (it is not checked in). `tests/programs` and
+inputs that reach new code (it is not checked in, and must exist before the
+first run). `tests/programs` and
 `examples` are seeds, read but not written. `tamp.dict` lists the language's
 keywords, type names and multi-character operators. An input that fails is
 written to `fuzz/artifacts/<target>/`; `cargo +nightly fuzz run <target>
