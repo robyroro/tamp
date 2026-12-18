@@ -13,6 +13,7 @@ data shows.
 2. **Generation accuracy.** Do models write correct Tamp more or less often
    than equivalent Rust, C or Python, given the same instructions? Do the
    grouping rules (no implicit precedence) reduce or increase errors?
+   (Pilot on two small local models: [generation](generation/README.md).)
 3. **Repair loops.** Do machine-readable diagnostics with alternative
    suggestions reduce the number of compile-fix iterations a model needs?
 4. **Cost of checking.** What do always-on overflow and bounds checks cost
@@ -29,7 +30,11 @@ data shows.
   choice. *Supported in studies 0 and 1: the multi-line layout costs
   1.45-1.53 times the compact one on all six tokenizers.*
 - H3: Requiring explicit grouping does not reduce first-attempt correctness
-  of model-written code. *Untested.*
+  of model-written code. *Not supported in the pilot (two small local
+  models, 26 tasks): grouping errors were the largest single cause of Tamp
+  failures for `qwen2.5:7b`; adding the conventional parentheses would
+  have raised its Tamp score from 32% to 45% (and `qwen3:4b`'s from 23% to
+  35%), still below Rust (63%, 54%). Not yet tested on larger models.*
 - H4: JSON diagnostics with edit suggestions reduce repair iterations
   compared with human-format diagnostics. *Untested.*
 - H5: Always-on overflow checks cost little in typical code. *Mixed

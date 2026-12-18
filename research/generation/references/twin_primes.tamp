@@ -1,0 +1,1 @@
+fn main(){var c=[false;10000];c[0]=true;c[1]=true;for i in 2..100{if !c[i]{var j=i*i;while j<10000{c[j]=true;j=j+i;}}}var n=0;for p in 2..9998{if !c[p]&&!c[p+2]{n=n+1;}}print(n);}

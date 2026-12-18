@@ -1,0 +1,1 @@
+fn main(){var s=0.0;for k in 1..1001{let f=f64(k);s=s+(1.0/(f*f));}print(s);}

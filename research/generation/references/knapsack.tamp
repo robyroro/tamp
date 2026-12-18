@@ -1,0 +1,1 @@
+fn main(){let w=[12,7,11,8,9];let v=[24,13,23,15,16];var best=0;for mask in 0..32{var tw=0;var tv=0;for i in 0..5{if ((mask>>i)&1)==1{tw=tw+w[i];tv=tv+v[i];}}if tw<=26&&tv>best{best=tv;}}print(best);}

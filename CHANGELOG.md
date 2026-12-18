@@ -54,3 +54,8 @@ First implementation:
   `cl100k_base`), DeepSeek-V3 and Mistral Nemo tokenizers; Tamp's syntax
   takes 0.64-0.68 of Rust's tokens on all six tokenizers measured. The
   Qwen3 tokenizer reconstructed from GGUF matches its upstream exactly.
+- Generation-accuracy pilot: 26 numeric tasks in Tamp, Rust and Python,
+  a harness that builds, runs and scores model replies through any
+  OpenAI-compatible API, and a script that measures what the grouping
+  rule cost. On two small local models Tamp is correct 32% and 23% of
+  the time, against 63% and 54% for Rust.

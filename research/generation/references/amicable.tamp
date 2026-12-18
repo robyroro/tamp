@@ -1,0 +1,2 @@
+fn d(n:i64)->i64{var s=0;for i in 1..n{if n%i==0{s=s+i;}}s}
+fn main(){var t=0;for a in 2..10000{let b=d(a);if b!=a&&d(b)==a{t=t+a;}}print(t);}

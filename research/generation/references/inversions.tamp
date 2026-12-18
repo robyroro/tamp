@@ -1,0 +1,1 @@
+fn main(){let a=[9,4,7,1,8,2,6,3,5,0];var c=0;for i in 0..10{for j in (i+1)..10{if a[i]>a[j]{c=c+1;}}}print(c);}

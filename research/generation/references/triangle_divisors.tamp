@@ -1,0 +1,2 @@
+fn ndiv(t:i64)->i64{var c=0;var d=1;while d*d<=t{if t%d==0{if d*d==t{c=c+1;}else{c=c+2;}}d=d+1;}c}
+fn main(){var n=1;var t=1;while ndiv(t)<=100{n=n+1;t=t+n;}print(t);}

@@ -1,0 +1,2 @@
+fn leap(y:i64)->bool{if y%400==0{true}else if y%100==0{false}else{y%4==0}}
+fn main(){let days=[31,28,31,30,31,30,31,31,30,31,30,31];var dow=1;var c=0;for y in 1900..2001{for m in 0..12{if y>=1901&&dow==0{c=c+1;}var d=days[m];if m==1&&leap(y){d=29;}dow=(dow+d)%7;}}print(c);}

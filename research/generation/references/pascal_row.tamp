@@ -1,0 +1,1 @@
+fn main(){var c=1;for k in 0..11{print(c);c=(c*(10-k))/(k+1);}}

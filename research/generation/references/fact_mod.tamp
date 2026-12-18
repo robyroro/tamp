@@ -1,0 +1,1 @@
+fn main(){var r=1;for i in 1..101{r=(r*i)%1000000007;}print(r);}

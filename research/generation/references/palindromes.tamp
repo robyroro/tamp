@@ -1,0 +1,2 @@
+fn rev(x:i64)->i64{var n=x;var r=0;while n>0{r=(r*10)+(n%10);n=n/10;}r}
+fn main(){var c=0;for n in 1..100000{if rev(n)==n{c=c+1;}}print(c);}

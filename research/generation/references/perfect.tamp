@@ -1,0 +1,1 @@
+fn main(){for n in 2..10000{var s=0;for d in 1..n{if n%d==0{s=s+d;}}if s==n{print(n);}}}

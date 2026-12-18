@@ -1,0 +1,1 @@
+fn main(){var p=1;for i in 0..62{p=p*2;}var s=0;while p>0{s=s+(p%10);p=p/10;}print(s);}

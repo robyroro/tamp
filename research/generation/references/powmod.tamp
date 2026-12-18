@@ -1,0 +1,1 @@
+fn main(){let m=1000000007;var b=3;var e=1000000;var r=1;while e>0{if e%2==1{r=(r*b)%m;}b=(b*b)%m;e=e/2;}print(r);}

@@ -1,0 +1,1 @@
+fn main(){let n=123456789012345;var lo=0;var hi=20000000;while lo<hi{let mid=(lo+hi+1)/2;if mid*mid<=n{lo=mid;}else{hi=mid-1;}}print(lo);}

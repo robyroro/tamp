@@ -1,0 +1,2 @@
+fn gcd(a:i64,b:i64)->i64{if b==0{a}else{gcd(b,a%b)}}
+fn main(){print(gcd(1071,462));print(gcd(270,192));print(gcd(17,5));}
