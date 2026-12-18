@@ -56,6 +56,7 @@ First implementation:
   Qwen3 tokenizer reconstructed from GGUF matches its upstream exactly.
 - Generation-accuracy pilot: 26 numeric tasks in Tamp, Rust and Python,
   a harness that builds, runs and scores model replies through any
-  OpenAI-compatible API, and a script that measures what the grouping
-  rule cost. On two small local models Tamp is correct 32% and 23% of
-  the time, against 63% and 54% for Rust.
+  OpenAI-compatible API and checks that each reply fits the model's
+  context, and a script that measures what the grouping rule cost. On
+  three local models Tamp is correct 32%, 58% and 85% of the time,
+  against 63%, 65% and 85% for Rust.

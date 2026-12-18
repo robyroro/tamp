@@ -24,7 +24,8 @@ def main():
     for path in sys.argv[1:]:
         with open(os.path.join(HERE, path) if not os.path.isabs(path) else path, encoding="utf-8") as f:
             rows += [json.loads(line) for line in f]
-    rows = [r for r in rows if r["outcome"] != "api_error"]
+    # Not attempts of the model: the server failed, or dropped the prompt.
+    rows = [r for r in rows if r["outcome"] not in ("api_error", "context_overflow")]
     models = sorted({r["model"] for r in rows})
 
     print("Correct (share of attempts, correct / attempts):\n")

@@ -20,9 +20,11 @@ Milestones are ordered; each ends with its tests passing in CI.
   done (study 1: OpenAI, DeepSeek and Mistral tokenizers, and the Qwen3
   reconstruction checked against its upstream tokenizer).
 - A first generation-accuracy experiment (research question 2): pilot
-  done on two small local models (Tamp 32% and 23% correct, Rust 63% and
-  54%, Python 88% and 81%); the grouping rule explains less than half of
-  the gap to Rust. Next: larger and hosted models, more samples.
+  done on three local models. Tamp is correct 32%, 58% and 85% of the
+  time, Rust 63%, 65% and 85%: the gap closes as the model gets
+  stronger. The grouping rule is the most common Tamp error; the
+  compiler's own suggestions repair it. Next: more samples, hosted
+  models, research question 3.
 - Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
   rustc without checks on eight loop programs): loop rotation brought
   `matmul` from 1.75 to 1.23 (run 3, decision 0014); self tail calls as

@@ -13,7 +13,14 @@ interrupted run continues where it stopped.
 Outcomes: correct, wrong_output, runtime_error (non-zero exit: a Tamp trap,
 a Rust panic, a Python exception), compile_error (Tamp diagnostics or rustc
 errors; Python syntax errors count as runtime_error), timeout, no_code (no
-code block and no plausible code in the reply), api_error.
+code block and no plausible code in the reply), api_error, and
+context_overflow: the prompt and reply together used more tokens than
+--context, the server's context length. Ollama then drops the start of the
+conversation (the system message and the task) and goes on generating, so
+the attempt says nothing about the model; it is recorded, not scored. Set
+--context to the context length the server gives the model (Ollama:
+`ollama ps`, or a Modelfile with `PARAMETER num_ctx`), larger than the
+prompt plus --max-tokens.
 
 The prompts differ only in the language name, one sentence of toolchain
 constraints for Rust and Python, and, for Tamp, the language guide
@@ -94,6 +101,8 @@ def chat(api, model, system, user, args, seed):
         "seed": seed,
         "max_tokens": args.max_tokens,
     }
+    if args.reasoning_effort:
+        body["reasoning_effort"] = args.reasoning_effort
     req = urllib.request.Request(
         api.rstrip("/") + "/chat/completions",
         data=json.dumps(body).encode(),
@@ -185,9 +194,15 @@ def main():
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--request-timeout", type=int, default=1800)
+    ap.add_argument("--context", type=int, required=True,
+                    help="the server's context length for the model, in tokens")
+    ap.add_argument("--reasoning-effort", default="",
+                    help="passed to the API as reasoning_effort (e.g. none to turn thinking off)")
     ap.add_argument("--tamp", default=os.path.join(ROOT, "target", "release", "tamp" + EXE))
     ap.add_argument("--out", required=True, help="JSON Lines file, relative to this directory")
     args = ap.parse_args()
+    if args.max_tokens + 1500 > args.context:
+        ap.error(f"--context {args.context} leaves no room for the prompt (up to about 1,500 tokens) and --max-tokens {args.max_tokens}")
 
     with open(os.path.join(HERE, "tasks.json"), encoding="utf-8") as f:
         tasks = json.load(f)
@@ -225,7 +240,9 @@ def main():
                             continue
                         user = user_prompt(t, lang)
                         rec = {"model": model, "lang": lang, "task": t["id"], "sample": sample,
-                               "temperature": args.temperature, "seed": sample}
+                               "temperature": args.temperature, "seed": sample, "context": args.context}
+                        if args.reasoning_effort:
+                            rec["reasoning_effort"] = args.reasoning_effort
                         start = time.time()
                         try:
                             resp = chat(args.api, model, system, user, args, seed=sample)
@@ -254,7 +271,10 @@ def main():
                         rec["reasoning_chars"] = len(msg.get("reasoning") or msg.get("reasoning_content") or "")
                         code = extract_code(reply)
                         rec["reply"] = reply
-                        if code is None:
+                        used = (rec["usage"] or {}).get("total_tokens", 0)
+                        if used > args.context:
+                            outcome, details = "context_overflow", {"tokens": used}
+                        elif code is None:
                             outcome, details = "no_code", {}
                         else:
                             outcome, details = evaluate(lang, code, expected[t["id"]], args.tamp)

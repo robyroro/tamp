@@ -49,8 +49,9 @@ precedence between operator groups) cause errors (H3)?
   and an endless loop score as expected.
 
 ```
-python -I research/generation/run.py --model qwen2.5:7b --samples 3 --out results/<name>.jsonl
-python -I research/generation/run.py --model qwen3:4b --samples 1 --max-tokens 16384 --out results/<name>.jsonl
+python -I research/generation/run.py --model qwen2.5:7b --context 4096 --max-tokens 2048 --samples 3 --out results/<name>.jsonl
+python -I research/generation/run.py --model qwen3-4b-ctx20k --context 20480 --max-tokens 16384 --out results/<name>.jsonl
+python -I research/generation/run.py --model gemma4-26b-a4b-ctx8k --context 8192 --max-tokens 4096 --reasoning-effort none --out results/<name>.jsonl
 python -I research/generation/summarize.py results/<name>.jsonl
 python -I research/generation/grouping_repair.py results/<name>.jsonl
 ```
@@ -71,22 +72,40 @@ Rust and Python programs could do anything.
 
 ## Pilot (2026-12-18)
 
-Models through Ollama 0.40.23 on Windows 11 (Ryzen 5 3600, Radeon RX 6600
-XT, 32 GB): `qwen2.5:7b` (845dbda0ea48), 3 samples per task and language,
-and `qwen3:4b` (359d7dd4bcda), a reasoning model whose thinking cannot be
-turned off, 1 sample with a 16,384-token limit. Temperature 0.7, seed =
-sample number. Results:
-[results/2026-12-18-pilot.jsonl](results/2026-12-18-pilot.jsonl). The
-file also holds 17 `api_error` records from a moment when the server was
-not running; they hold no reply, the summaries ignore them and the
-attempts were made again.
+Three local models through Ollama 0.40.23 on Windows 11 (Ryzen 5 3600,
+Radeon RX 6600 XT with 8 GB, 32 GB RAM), temperature 0.7, seed = sample
+number:
+
+| model | what it is | context | samples |
+|---|---|---|---|
+| `qwen2.5:7b` | Qwen2.5 7B instruct (845dbda0ea48) | 4,096 (server default) | 3 |
+| `qwen3-4b-ctx20k` | `qwen3:4b` (359d7dd4bcda), a reasoning model, with `num_ctx 20480` | 20,480 | 1 |
+| `gemma4-26b-a4b-ctx8k` | Gemma 4 26B-A4B instruct, Q4_K_M GGUF from lmstudio-community, with `num_ctx 8192`, thinking off (`--reasoning-effort none`) | 8,192 | 1 |
+
+Results: [results/2026-12-18-pilot.jsonl](results/2026-12-18-pilot.jsonl).
+No attempt used more tokens than its context (largest: 1,699, 16,483 and
+1,930). The two variants are Ollama models made from a Modelfile
+(`FROM qwen3:4b` or `FROM <path to the GGUF>`, then `PARAMETER num_ctx
+<n>`); `ollama ps` shows the context a loaded model has. `qwen2.5:7b` ran
+before `run.py` had `--context`, with `--max-tokens 8192`; the command
+above is what the check now asks for.
+
+A first run of `qwen3:4b` at the server's default context of 4,096 tokens
+was discarded: its thinking (about 5,000 tokens per attempt) overflowed
+the context in 59 of 77 attempts, and Ollama then dropped the start of
+the conversation, guide and task included, and went on generating. Since
+then `run.py` takes the context length (`--context`), refuses settings
+where the reply cannot fit, and records an overflowing attempt as
+`context_overflow`, which is not scored. Gemma was run without thinking
+because on this machine it generates 5-7 tokens per second.
 
 Correct (share of attempts):
 
 | model | Tamp | Rust | Python |
 |---|---|---|---|
 | qwen2.5:7b | 32% (25/78) | 63% (49/78) | 88% (69/78) |
-| qwen3:4b | 23% (6/26) | 54% (14/26) | 81% (21/26) |
+| qwen3-4b-ctx20k | 58% (15/26) | 65% (17/26) | 92% (24/26) |
+| gemma4-26b-a4b-ctx8k | 85% (22/26) | 85% (22/26) | 96% (25/26) |
 
 Outcomes:
 
@@ -95,89 +114,109 @@ Outcomes:
 | qwen2.5:7b | Tamp | 25 | 2 | 1 | 48 | 0 | 2 |
 | qwen2.5:7b | Rust | 49 | 10 | 5 | 13 | 1 | 0 |
 | qwen2.5:7b | Python | 69 | 9 | 0 | 0 | 0 | 0 |
-| qwen3:4b | Tamp | 6 | 0 | 2 | 17 | 0 | 1 |
-| qwen3:4b | Rust | 14 | 2 | 2 | 8 | 0 | 0 |
-| qwen3:4b | Python | 21 | 0 | 4 | 0 | 0 | 1 |
+| qwen3-4b-ctx20k | Tamp | 15 | 0 | 1 | 10 | 0 | 0 |
+| qwen3-4b-ctx20k | Rust | 17 | 0 | 2 | 7 | 0 | 0 |
+| qwen3-4b-ctx20k | Python | 24 | 1 | 0 | 0 | 0 | 1 |
+| gemma4-26b-a4b-ctx8k | Tamp | 22 | 0 | 0 | 4 | 0 | 0 |
+| gemma4-26b-a4b-ctx8k | Rust | 22 | 2 | 0 | 2 | 0 | 0 |
+| gemma4-26b-a4b-ctx8k | Python | 25 | 1 | 0 | 0 | 0 | 0 |
 
-Both models write correct Tamp less often than Rust, and Rust less often
-than Python. Tamp fails almost only at compile time (65 of the 73 Tamp
-failures); once a Tamp program compiles, it is usually right (31 of 36).
+The gap between Tamp and Rust shrinks as the model gets stronger: 31
+points for `qwen2.5:7b`, 8 for `qwen3:4b`, none for Gemma. With 26
+attempts per cell for the last two models, a difference of 8 points is
+two programs and within the noise. Python is ahead for every model.
+
+Tamp fails almost only at compile time (62 of 68 Tamp failures). Once a
+Tamp program compiles, it is almost always right (62 of 66); no compiled
+Tamp program printed a wrong answer for the two stronger models.
 
 Tamp compile errors, by code (attempts in which the code occurs):
 
-| code | meaning | qwen2.5:7b | qwen3:4b |
-|---|---|---|---|
-| TAMP-E0202 | operator groups mixed without parentheses | 20 | 3 |
-| TAMP-E0201 | other syntax error | 16 | 11 |
-| TAMP-E0405 | assignment to a `let` local | 8 | 1 |
-| TAMP-E0101/E0102/E0103 | character or number the lexer rejects | 5 | 6 |
-| other | | 6 | 1 |
+| code | meaning | qwen2.5:7b | qwen3 | Gemma |
+|---|---|---|---|---|
+| TAMP-E0202 | operator groups mixed without parentheses | 20 | 6 | 1 |
+| TAMP-E0405 | assignment to a `let` local | 8 | 3 | 1 |
+| TAMP-E0303 | declaration shadows a visible name | 0 | 0 | 2 |
+| TAMP-E0304 | `_` or another reserved name declared | 0 | 1 | 0 |
+| TAMP-E0201 | other syntax error | 16 | 0 | 0 |
+| TAMP-E0101/E0102/E0103 | character or number the lexer rejects | 5 | 0 | 0 |
+| other | | 6 | 0 | 0 |
 
 What the errors look like in the replies:
 
 - **Grouping (H3).** The conventional forms: `sum + i * i`, `3 * n + 1`,
-  `sum+n%10`, `sum+n/i`, `reversed*10+n`, `c[i][j]+a[i][k]*b[k][j]`. The
-  guide states the rule and shows a correct example; `qwen2.5:7b` broke
-  it in 20 of 78 Tamp attempts.
-- **Rust habits.** `let mut` instead of `var` (the most common syntax
-  error of `qwen2.5:7b`), tuple return types, `.len()` and other method
-  calls (the `.` is a lexer error), `as f64` casts, `1u64` suffixes,
-  `println!`, `+=`, assigning to a `let` local.
-- **Other languages.** `2**6`, `function`, `x in [4,6,9,11]`,
-  `[1, 2, 3; 4, 5, 6]`.
-- **No code** (`qwen3:4b`). Three Tamp replies held prose and no code
-  block, so the harness compiled the prose; a few code blocks held `≤`
-  or `→`.
+  `reversed*10+n`, `sum + 1.0 / f64(...)`, `m[r*3+c]`,
+  `c[i][j]+a[i][k]*b[k][j]`. The guide states the rule and shows a
+  correct example. It is the most common Tamp error of both Qwen models.
+- **`let` versus `var`.** Assigning to a `let` local (`low = mid + 1`,
+  `n = n >> 1`): all three models.
+- **Rules other languages lack.** Gemma's two shadowing errors and
+  `qwen3`'s `for _ in 0..48`.
+- **Rust habits** (`qwen2.5:7b` only). `let mut` instead of `var` (its
+  most common syntax error), tuple return types, `.len()` and other
+  method calls (the `.` is a lexer error), `as` casts, `1u64` suffixes,
+  `println!`, `+=`, `x in [4,6,9,11]`.
 
 What the grouping rule cost ([grouping_repair.py](grouping_repair.py)):
 
-| model | attempts with grouping errors | compile after repair | correct after repair |
-|---|---|---|---|
-| qwen2.5:7b | 20 | 12 | 10 |
-| qwen3:4b | 3 | 3 | 3 |
+| model | attempts with grouping errors | correct after repair | Tamp correct before, after | Rust |
+|---|---|---|---|---|
+| qwen2.5:7b | 20 | 10 | 32%, 45% | 63% |
+| qwen3-4b-ctx20k | 6 | 6 | 58%, 81% | 65% |
+| gemma4-26b-a4b-ctx8k | 1 | 1 | 85%, 88% | 85% |
 
-So the rule cost `qwen2.5:7b` at most 10 correct programs out of 78
-(32% would have been 45%) and `qwen3:4b` 3 out of 26 (23% would have
-been 35%): a real cost, and the largest single cause of Tamp failures for
-the 7B model, but removing it would still leave Tamp clearly behind Rust.
-The 8 programs that still fail after the repair had further errors that
-the first grouping error had hidden, since the parser stops at it
-(assignments to `let` locals, array returns, nested arrays). The repair
-shows an upper bound: a model that had applied the rule might also have
-written different code elsewhere.
+The rule costs correct programs for every model, most for the two Qwen
+models. For `qwen3:4b` the repaired programs would put Tamp ahead of
+Rust. Every grouping error the stronger two models made is repaired by
+one of the compiler's own two suggestions and the program is then
+correct; for `qwen2.5:7b` 8 of the 20 attempts had further errors the
+first grouping error had hidden. The repair is an upper bound: a model
+that had applied the rule might also have written different code
+elsewhere.
 
 Other observations:
 
-- `sundays` (months beginning on a Sunday, 1901–2000) failed in every
-  language and attempt: answers from 148 to 178 (expected 171), one
-  correct number printed with a label. The task text is complete; the
-  models get the calendar arithmetic wrong.
-- Rust fails more than expected for such small programs: type
-  mismatches between integer types, borrowing errors, and integer
-  overflow, which panics in a debug build (all 7 Rust runtime errors:
-  `fact_mod`, `fib50`, `isqrt`). Tamp's checked arithmetic would trap on
-  the same programs.
-- Cost. The Tamp guide makes the Tamp prompt 7× longer (918 against 133
-  prompt tokens for Rust, `qwen2.5:7b`); the Tamp replies are shorter
-  (154 against 218 completion tokens). For one short program the guide
-  costs more than the compact syntax saves. `qwen3:4b` spent about 5,200
-  completion tokens per attempt in every language, almost all of it
-  thinking, so its cost does not depend on the language.
-- Time: 23 minutes for `qwen2.5:7b` (234 attempts), 2.2 hours for
-  `qwen3:4b` (78 attempts).
+- Scoring is strict about the format. Two tasks lost answers that were
+  right: `collatz_longest` printed as `6171 261` on one line instead of
+  two (Gemma's Rust and Python), `basel` printed with fewer digits
+  (`qwen3`'s Python).
+- `sundays` (months beginning on a Sunday, 1901-2000) failed for
+  `qwen2.5:7b` in all nine attempts (Rust and Python answers from 148 to
+  5218, expected 171) and succeeded in every language for the other two
+  models.
+- Rust fails more than expected for such small programs: integer
+  overflow, which panics in a debug build (`fact_mod`, `fib50`,
+  `isqrt`; Tamp's checked arithmetic traps on the same programs), type
+  mismatches between integer types, methods on literals of unknown type
+  (E0689), borrowing errors.
+- Cost. The Tamp guide makes the Tamp prompt about 7 times longer (918
+  against 133 prompt tokens for Rust, `qwen2.5:7b`). Without thinking,
+  the Tamp replies are about as long as the Rust ones (154 against 218
+  completion tokens for `qwen2.5:7b`, 376 against 321 for Gemma, which
+  explains more in prose). `qwen3:4b` spent about 6,000 completion tokens
+  per attempt, almost all of it thinking, in every language. For one
+  short program the guide costs more than the compact syntax saves.
+- Time: 23 minutes for `qwen2.5:7b` (234 attempts), 58 minutes for
+  Gemma and 2.7 hours for `qwen3:4b` (78 attempts each).
 
-Conclusion for the pilot: with a rules-only guide, small models write
-correct Tamp at roughly half the Rust rate. The grouping rule (H3) is the
-largest single cause for one of the two models but explains less than
-half of the gap; most of the rest is models writing Rust-like or
-non-ASCII code that Tamp rejects. Next steps: larger and hosted models,
-more samples, a guide with more examples, and research question 3 (do
-the diagnostics let a model repair these errors in one round).
+Conclusion for the pilot: with a rules-only guide, the stronger the
+model, the closer Tamp comes to Rust; for Gemma 4 26B the two are equal.
+H3 is not supported: the grouping rule is the most common Tamp error for
+two of the three models and cost each of them correct programs. But its
+errors are mechanical, and the compiler's own suggestions repair all of
+them for the two stronger models, which makes research question 3
+(repair from diagnostics) the natural next experiment. Also next: more
+samples for the two models run once, hosted models, and a guide that
+puts the grouping rule and `let`/`var` up front.
 
 ## Threats to validity
 
-- Two small local models (4B and 7B parameters), one of them a reasoning
-  model; larger models may behave differently, in either direction.
+- Three local models (4B, 7B and 26B parameters, the last a mixture of
+  experts with 4B active), quantized; hosted frontier models may behave
+  differently. Two of them were sampled once per task and language, so
+  each of their cells rests on 26 attempts.
+- Gemma ran without thinking, `qwen3:4b` with it (it cannot be turned
+  off); the two are not comparable as reasoning setups.
 - 26 tasks written by the experimenter, all numeric; the expected output
   is unambiguous, but some prompts could be read in more than one way
   (a wrong output can be a misreading rather than a bug).
