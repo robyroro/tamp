@@ -33,6 +33,7 @@ Rust and Python programs can do anything.
 """
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -68,6 +69,12 @@ def system_prompt(lang):
     with open(os.path.join(HERE, "guide_tamp.md"), encoding="utf-8") as f:
         guide = f.read()
     return SYSTEM + "\n\nThe user will ask for a program in Tamp. This is the complete description of the language:\n\n" + guide
+
+
+def guide_sha256():
+    """SHA-256 of the Tamp guide, recorded with every Tamp attempt."""
+    with open(os.path.join(HERE, "guide_tamp.md"), "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
 
 
 def user_prompt(task, lang):
@@ -225,6 +232,7 @@ def main():
                 if r["outcome"] != "api_error":
                     done.add((r["model"], r["lang"], r["task"], r["sample"]))
 
+    guide_hash = guide_sha256()
     langs = args.langs.split(",")
     total = len(args.model) * len(langs) * len(tasks) * args.samples
     n = 0
@@ -241,6 +249,8 @@ def main():
                         user = user_prompt(t, lang)
                         rec = {"model": model, "lang": lang, "task": t["id"], "sample": sample,
                                "temperature": args.temperature, "seed": sample, "context": args.context}
+                        if lang == "tamp":
+                            rec["guide_sha256"] = guide_hash
                         if args.reasoning_effort:
                             rec["reasoning_effort"] = args.reasoning_effort
                         start = time.time()
