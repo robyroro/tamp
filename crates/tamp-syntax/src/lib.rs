@@ -74,6 +74,73 @@ mod tests {
         compact
     }
 
+    /// The tail expression of `fn f()->i64{<expr>}` with every binary
+    /// operation parenthesized, to show the tree the parser built.
+    fn tree(expr: &str) -> String {
+        fn paren(e: &Expr) -> String {
+            match &e.kind {
+                ExprKind::Binary { op, lhs, rhs } => {
+                    format!("({}{}{})", paren(lhs), op.symbol(), paren(rhs))
+                }
+                _ => crate::printer::print_expr(e),
+            }
+        }
+        let p = ok(&format!("fn f()->i64{{{expr}}}"));
+        paren(p.functions[0].body.tail.as_ref().unwrap())
+    }
+
+    #[test]
+    fn multiplicative_binds_tighter_than_additive() {
+        for (expr, want) in [
+            ("a+b*c", "(a+(b*c))"),
+            ("a*b+c", "((a*b)+c)"),
+            ("a-b*c", "(a-(b*c))"),
+            ("a*b-c*d", "((a*b)-(c*d))"),
+            ("a+b/c", "(a+(b/c))"),
+            ("a-b%c", "(a-(b%c))"),
+            ("a+%b*%c", "(a+%(b*%c))"),
+            ("a-b-c", "((a-b)-c)"),
+            ("a*b/c", "((a*b)/c)"),
+            ("a+b*c*d-e", "((a+((b*c)*d))-e)"),
+            ("-a*b+c[0]*d", "((-a*b)+(c[0]*d))"),
+            ("(a+b)*c", "((a+b)*c)"),
+        ] {
+            assert_eq!(tree(expr), want, "{expr}");
+        }
+    }
+
+    #[test]
+    fn other_groups_still_do_not_mix() {
+        for src in [
+            "fn f()->i64{1&2+3}",
+            "fn f()->i64{1+2&3}",
+            "fn f()->i64{1*2<<3}",
+            "fn f()->i64{1+2*3&4}",
+            "fn f()->i64{1<<2+3}",
+            "fn f()->i64{1&2|3}",
+            "fn f()->i64{1^2*3}",
+        ] {
+            assert_eq!(err_codes(src), vec![codes::MIXED_OPERATORS], "{src}");
+        }
+    }
+
+    #[test]
+    fn grouping_error_names_the_chain_it_follows() {
+        let msg = |src: &str| parse_source(src).1[0].message.clone();
+        assert_eq!(
+            msg("fn f()->i64{1+2*3&4}"),
+            "`&` cannot follow a `+/-` chain without parentheses"
+        );
+        assert_eq!(
+            msg("fn f()->i64{1*2<<3}"),
+            "`<<` cannot follow a `*,/,%` chain without parentheses"
+        );
+        assert_eq!(
+            msg("fn f()->i64{1&2+3}"),
+            "`+` cannot follow a `&` chain without parentheses"
+        );
+    }
+
     #[test]
     fn canonical_form_matches_corpus_style() {
         let src = "fn gcd(a: i64, b: i64) -> i64 {\n    var x = a;\n    var y = b;\n    while y != 0 {\n        let t = x % y;\n        x = y;\n        y = t;\n    }\n    x\n}\n";
@@ -128,7 +195,7 @@ mod tests {
 
     #[test]
     fn rejects_ambiguous_operator_mixes() {
-        assert_eq!(err_codes("fn f()->i64{1+2*3}"), vec![codes::MIXED_OPERATORS]);
+        ok("fn f()->i64{1+2*3}");
         assert_eq!(err_codes("fn f()->i64{1&2|3}"), vec![codes::MIXED_OPERATORS]);
         assert_eq!(err_codes("fn f()->i64{1<<2+3}"), vec![codes::MIXED_OPERATORS]);
         assert_eq!(err_codes("fn f()->bool{1<2<3}"), vec![codes::CHAINED_COMPARISON]);
@@ -140,19 +207,41 @@ mod tests {
 
     #[test]
     fn grouping_suggestions_are_well_formed() {
-        let src = "fn f()->i64{1+2*3}";
-        let (_, d) = parse_source(src);
-        let apply = |s: &tamp_diagnostics::Suggestion| {
-            let mut edits = s.edits.clone();
-            edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
-            let mut out = src.to_string();
-            for e in edits {
-                out.replace_range(e.span.start as usize..e.span.end as usize, &e.text);
-            }
-            out
+        let suggested = |src: &str| -> Vec<String> {
+            let (_, d) = parse_source(src);
+            d[0].suggestions
+                .iter()
+                .map(|s| {
+                    let mut edits = s.edits.clone();
+                    edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+                    let mut out = src.to_string();
+                    for e in edits {
+                        out.replace_range(e.span.start as usize..e.span.end as usize, &e.text);
+                    }
+                    out
+                })
+                .collect()
         };
-        assert_eq!(apply(&d[0].suggestions[0]), "fn f()->i64{(1+2)*3}");
-        assert_eq!(apply(&d[0].suggestions[1]), "fn f()->i64{1+(2*3)}");
+        for (src, want) in [
+            (
+                "fn f()->i64{1&2+3}",
+                ["fn f()->i64{(1&2)+3}", "fn f()->i64{1&(2+3)}"],
+            ),
+            (
+                "fn f()->i64{1+2*3&4}",
+                ["fn f()->i64{(1+2*3)&4}", "fn f()->i64{1+2*(3&4)}"],
+            ),
+            (
+                "fn f()->i64{1*2<<3}",
+                ["fn f()->i64{(1*2)<<3}", "fn f()->i64{1*(2<<3)}"],
+            ),
+        ] {
+            let got = suggested(src);
+            assert_eq!(got, want, "{src}");
+            for s in &got {
+                ok(s);
+            }
+        }
     }
 
     #[test]

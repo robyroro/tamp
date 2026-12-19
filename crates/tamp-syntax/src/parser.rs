@@ -524,41 +524,95 @@ impl<'a> Parser<'a> {
     }
 
     fn arith(&mut self) -> PResult<Expr> {
-        let mut lhs = self.unary()?;
-        let Some(first) = arith_op(self.peek()) else {
-            return Ok(lhs);
+        let first = self.unary()?;
+        let Some(op) = arith_op(self.peek()) else {
+            return Ok(first);
         };
-        let group = first.group();
-        let mut last = lhs.span;
-        while let Some(op) = arith_op(self.peek()) {
+        match op.group() {
+            OpGroup::Additive | OpGroup::Multiplicative => self.sum(first),
+            group => self.bit_chain(first, group),
+        }
+    }
+
+    /// `a+b*c-d`: multiplicative operators bind tighter than additive ones,
+    /// and each level is left-associative. An operator of another group
+    /// after the sum is a grouping error.
+    fn sum(&mut self, first: Expr) -> PResult<Expr> {
+        let (mut lhs, mut last) = self.term(first)?;
+        let mut group = OpGroup::Multiplicative;
+        while let Some(op) = arith_op(self.peek()).filter(|o| o.group() == OpGroup::Additive) {
+            self.bump();
+            let operand = self.unary()?;
+            let (rhs, rhs_last) = self.term(operand)?;
+            last = rhs_last;
+            group = OpGroup::Additive;
+            lhs = self.binary(op, lhs, rhs);
+        }
+        self.reject_mixed(&lhs, group, last)?;
+        Ok(lhs)
+    }
+
+    /// The multiplicative chain that starts with `first`, and the span of
+    /// its last operand.
+    fn term(&mut self, first: Expr) -> PResult<(Expr, Span)> {
+        let mut last = first.span;
+        let mut lhs = first;
+        while let Some(op) = arith_op(self.peek()).filter(|o| o.group() == OpGroup::Multiplicative) {
             self.bump();
             let rhs = self.unary()?;
-            if op.group() != group {
-                self.diags.push(grouping_error(
-                    codes::MIXED_OPERATORS,
-                    &format!(
-                        "`{}` cannot follow a `{}` chain without parentheses",
-                        op.symbol(),
-                        group_example(group)
-                    ),
-                    lhs.span,
-                    last,
-                    rhs.span,
-                ));
-                return Err(Fatal);
-            }
             last = rhs.span;
-            let span = lhs.span.to(rhs.span);
-            lhs = self.node(
-                ExprKind::Binary {
-                    op,
-                    lhs: Box::new(lhs),
-                    rhs: Box::new(rhs),
-                },
-                span,
-            );
+            lhs = self.binary(op, lhs, rhs);
         }
+        Ok((lhs, last))
+    }
+
+    /// A chain of one bit or shift group, such as `a&b&c` or `a<<b>>c`.
+    /// Any other arithmetic operator after it is a grouping error.
+    fn bit_chain(&mut self, first: Expr, group: OpGroup) -> PResult<Expr> {
+        let mut last = first.span;
+        let mut lhs = first;
+        while let Some(op) = arith_op(self.peek()).filter(|o| o.group() == group) {
+            self.bump();
+            let rhs = self.unary()?;
+            last = rhs.span;
+            lhs = self.binary(op, lhs, rhs);
+        }
+        self.reject_mixed(&lhs, group, last)?;
         Ok(lhs)
+    }
+
+    /// Reports `TAMP-E0202` if an arithmetic operator follows `chain`, a
+    /// chain of `group` whose last operand spans `last`.
+    fn reject_mixed(&mut self, chain: &Expr, group: OpGroup, last: Span) -> PResult<()> {
+        let Some(op) = arith_op(self.peek()) else {
+            return Ok(());
+        };
+        self.bump();
+        let rhs = self.unary()?;
+        self.diags.push(grouping_error(
+            codes::MIXED_OPERATORS,
+            &format!(
+                "`{}` cannot follow a `{}` chain without parentheses",
+                op.symbol(),
+                group_example(group)
+            ),
+            chain.span,
+            last,
+            rhs.span,
+        ));
+        Err(Fatal)
+    }
+
+    fn binary(&mut self, op: BinaryOp, lhs: Expr, rhs: Expr) -> Expr {
+        let span = lhs.span.to(rhs.span);
+        self.node(
+            ExprKind::Binary {
+                op,
+                lhs: Box::new(lhs),
+                rhs: Box::new(rhs),
+            },
+            span,
+        )
     }
 
     fn unary(&mut self) -> PResult<Expr> {
