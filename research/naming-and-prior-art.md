@@ -44,6 +44,54 @@ distinguishing choices so far are measured syntax decisions (study 0),
 checked semantics with no undefined behaviour, a reference interpreter used
 as a differential oracle, and versioned machine-readable diagnostics.
 
+## Rattle (read 2026-12-19)
+
+Anthropic published [Rattle](https://github.com/anthropics/rattle) on
+2026-12-17 (commit `3237c14`), after the searches above. It is the closest
+large project to Tamp's niche, so it is recorded here from its own README
+files. None of its claims were checked.
+
+What it is:
+
+- A Rust dialect with dependent types. Functions carry `requires` and
+  `ensures` contracts written in AnTT, a proof assistant in the same
+  repository. Rust code without contracts can be compiled for memory-safety
+  proofs.
+- Proofs are about its MIR, which has formal semantics. Verified backends
+  carry them down to x86-64 Linux executables, checked against a formal
+  model of x86 and Linux. The front end (source to MIR) is trusted, not
+  proved.
+- Its stated goals: end-to-end verification, debug builds 10 times faster
+  than Rust (a target), and an optimizing backend competitive with
+  LLVM O3. Demos include a verified compiler for an expression language,
+  zlib decompression and a ray tracer.
+- It is aimed at code written by models: the README argues that formal
+  verification matters "when LLMs write most code", and the repository
+  ships two Agent Skills (Rattle and AnTT) to give to a model.
+- Status: "Research preview. Not maintained and not accepting
+  contributions." It is not security audited and lists known holes. It
+  supports only x86-64 Linux. Bootstrapping the compiler takes four to six
+  hours on 12 cores and 32 GiB of memory, with Bazel. Apache-2.0.
+
+How it differs from Tamp:
+
+| | Tamp | Rattle |
+|---|---|---|
+| guarantee | no undefined behaviour: checked arithmetic and bounds trap at run time | properties proved at compile time, down to the executable's bytes |
+| what the model writes | the program only | the program, its contracts and their proofs (without them, `--unproved` gives no guarantees) |
+| language size | small core: integers, floats, arrays, functions, loops | Rust's type system, borrow checker, generics, `unsafe`, assembly |
+| syntax chosen by | token counts on several tokenizer families (studies 0 and 1) | following Rust |
+| model-facing tools | versioned JSON diagnostics with machine-applicable edits | Agent Skills; diagnostics format not described in the README |
+| evidence about models | generation pilot: how often models write correct programs | no figures found on how often models write correct Rattle |
+| targets | Windows, Linux and macOS (x86-64, arm64) | x86-64 Linux |
+
+The two make different bets about the same problem. Rattle asks the model
+to prove its code correct; Tamp asks it to write less code in a language
+with fewer ways to be wrong, and catches the rest at run time. Like Tamp,
+Rattle is absent from model training data, so it would be a fair third
+language for the generation experiment. The cost is a Linux x86-64 build
+environment and the four-to-six-hour bootstrap.
+
 ## Choosing a replacement (2026-12-13)
 
 Criteria, in order: no existing programming language of that name; no
