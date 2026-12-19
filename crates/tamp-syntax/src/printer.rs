@@ -74,7 +74,12 @@ fn needs_parens(child: &Expr, parent: OpGroup, side: Side) -> bool {
             if g == OpGroup::Comparison {
                 return true;
             }
-            g != parent || side == Side::Right
+            if g == parent {
+                return side == Side::Right;
+            }
+            // A product inside a sum needs no parentheses on either side
+            // (decision 0016); every other mix of groups does.
+            !(g == OpGroup::Multiplicative && parent == OpGroup::Additive)
         }
         ExprKind::Return(_) => true,
         _ => false,

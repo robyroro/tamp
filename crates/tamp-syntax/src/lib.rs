@@ -90,6 +90,26 @@ mod tests {
     }
 
     #[test]
+    fn canonical_form_drops_parentheses_the_levels_make_redundant() {
+        for (src, want) in [
+            ("fn f()->i64{1+(2*3)}", "fn f()->i64{1+2*3}\n"),
+            ("fn f()->i64{(1*2)+3}", "fn f()->i64{1*2+3}\n"),
+            ("fn f()->i64{1-(2*3)}", "fn f()->i64{1-2*3}\n"),
+            ("fn f()->i64{(1*2)-(3*4)}", "fn f()->i64{1*2-3*4}\n"),
+            ("fn f()->i64{1+%(2*%3)}", "fn f()->i64{1+%2*%3}\n"),
+            ("fn f()->i64{(1+2)*3}", "fn f()->i64{(1+2)*3}\n"),
+            ("fn f()->i64{1*(2+3)}", "fn f()->i64{1*(2+3)}\n"),
+            ("fn f()->i64{1-(2-3)}", "fn f()->i64{1-(2-3)}\n"),
+            ("fn f()->i64{1/(2*3)}", "fn f()->i64{1/(2*3)}\n"),
+            ("fn f()->i64{(1+2*3)&4}", "fn f()->i64{(1+2*3)&4}\n"),
+            ("fn f()->i64{1&(2*3)}", "fn f()->i64{1&(2*3)}\n"),
+            ("fn f()->i64{(1<<2)+3}", "fn f()->i64{(1<<2)+3}\n"),
+        ] {
+            assert_eq!(roundtrip(src), want, "{src}");
+        }
+    }
+
+    #[test]
     fn multiplicative_binds_tighter_than_additive() {
         for (expr, want) in [
             ("a+b*c", "(a+(b*c))"),
