@@ -48,7 +48,7 @@ Each suggestion is a list of non-overlapping edits on the original source.
 Applying all edits of one suggestion yields the suggested program. When a
 diagnostic has more than one suggestion, they are **alternatives**: apply at
 most one. The compiler never applies suggestions itself. A suggestion that
-picks between meanings (for example, choosing how to group `a+b*c`) is always
+picks between meanings (for example, choosing how to group `a&b+c`) is always
 offered next to its alternatives and never as the only option.
 
 Edits are text-level suggestions, not guarantees. A suggested program can

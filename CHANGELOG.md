@@ -60,3 +60,7 @@ First implementation:
   context, and a script that measures what the grouping rule cost. On
   three local models Tamp is correct 32%, 58% and 85% of the time,
   against 63%, 65% and 85% for Rust.
+- Multiplicative operators bind tighter than additive ones: `a+b*c` is
+  `a+(b*c)` (decision 0016). Other operator groups still need
+  parentheses to mix. `tamp fmt` drops the parentheses this makes
+  redundant.

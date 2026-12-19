@@ -1,6 +1,6 @@
 # 0003: Compact keyword-and-infix surface syntax
 
-Status: accepted (provisional; to be revisited when more tokenizers are measured)
+Status: accepted (provisional; to be revisited when more tokenizers are measured). The arithmetic part of the grouping rule is superseded by [0016](0016-multiplicative-precedence.md).
 
 ## Context
 

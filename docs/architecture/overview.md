@@ -45,8 +45,8 @@ Dependencies point one way, down this table; only `tamp-cli` depends on
 comments, so identifiers, keywords and operators have exactly one spelling.
 
 **Parser.** Recursive descent with one token of lookahead. Grouping rules
-(no implicit precedence between operator groups, non-associative
-comparisons) are enforced in the grammar, and their diagnostics carry
+(two arithmetic levels, no implicit precedence between any other
+operator groups, non-associative comparisons) are enforced in the grammar, and their diagnostics carry
 alternative parenthesizations as suggestions. `NodeId`s are assigned in
 parse order and are not stable across edits.
 

@@ -123,6 +123,10 @@ Raw per-program counts are in `results/tokens.csv`, and the table below is
   (teaching the syntax) are not counted.
 - Baseline layouts approximate the standard formatters by hand; they were not
   produced by running rustfmt, clang-format or black.
+- The counts predate decision 0016 (2026-12-19), under which canonical
+  Tamp drops the parentheses around products in sums. They were not
+  remeasured, so they slightly overstate Tamp's cost on programs that
+  mix `+` and `*`.
 
 # Study 1: four more tokenizer families (2026-12-18)
 

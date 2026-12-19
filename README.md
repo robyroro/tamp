@@ -2,8 +2,8 @@
 
 Tamp (to *tamp*: to pack down firmly) is an experimental systems programming
 language designed to be written and read mainly by language models, and
-compiled to native code. Its priorities: low token cost, a grammar with no
-hidden precedence, no undefined behaviour, machine-readable diagnostics, and
+compiled to native code. Its priorities: low token cost, a grammar with one
+precedence rule, no undefined behaviour, machine-readable diagnostics, and
 a deterministic compiler.
 
 > **Status: pre-release, version 0.0.0.** The language is a small core
@@ -27,9 +27,12 @@ optional whitespace. `tamp fmt --pretty` prints an indented form.
 
 ## What is different
 
-- **No precedence table to remember.** `a+b*c` is an error. The diagnostic
-  offers `(a+b)*c` and `a+(b*c)` as alternative fixes, and the compiler
-  never guesses. Comparisons do not chain, and `&&` does not mix with `||`.
+- **One precedence rule.** `*` binds tighter than `+`, as in school.
+  Nothing else has precedence: `a&b+c` is an error, and the diagnostic
+  offers `(a&b)+c` and `a&(b+c)` as alternative fixes; the compiler
+  never guesses. Comparisons do not chain, and `&&` does not mix with
+  `||`. The rule was relaxed from "no precedence at all" after a
+  generation experiment ([decision 0016](docs/decisions/0016-multiplicative-precedence.md)).
 - **Checked by default, in every build.** Integer overflow, division by zero,
   bad shifts, lossy conversions and out-of-bounds indexes trap with a named
   error and exit status 101. `+% -% *%` wrap explicitly. Nothing is

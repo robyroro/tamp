@@ -55,7 +55,13 @@ place     = ident | postfix "[" expr "]"
 expr      = logical
 logical   = compare ( "&&" compare )*  |  compare ( "||" compare )*
 compare   = arith ( cmpop arith )?
-arith     = unary ( binop unary )*      // all binops from one group, see 2.1
+arith     = sum | bitchain              // see 2.1
+sum       = term ( addop term )*
+term      = unary ( mulop unary )*
+bitchain  = unary ( bitop unary )+      // all bitops from one group
+addop     = "+" | "-" | "+%" | "-%"
+mulop     = "*" | "/" | "%" | "*%"
+bitop     = "&" | "|" | "^" | "<<" | ">>"
 unary     = ( "-" | "!" ) unary | postfix
 postfix   = primary ( "[" expr "]" )*
 primary   = int | float | "true" | "false"
@@ -83,14 +89,17 @@ There are three tiers, from loosest to tightest:
 |---|---|---|
 | logical | `&&`, `\|\|` | `&&` and `\|\|` cannot be mixed without parentheses (`TAMP-E0204`) |
 | comparison | `== != < <= > >=` | non-associative: `a<b<c` is an error (`TAMP-E0203`) |
-| arithmetic | see groups | left-associative within one group |
+| arithmetic | see groups | multiplicative binds tighter than additive; left-associative within a level |
 
 Arithmetic groups: additive `+ - +% -%`, multiplicative `* / % *%`, `&`, `|`,
-`^`, and shift `<< >>`. Operators of different groups cannot appear in one
-chain without parentheses: `a+b*c` is an error (`TAMP-E0202`) whose
-diagnostic offers both groupings as alternative suggestions. There is no
-implicit precedence between groups. Unary operators bind tighter than any
-binary operator, and indexing binds tighter than unary operators.
+`^`, and shift `<< >>`. Multiplicative operators bind tighter than
+additive ones, and each level is left-associative: `a+b*c` is `a+(b*c)`
+and `a-b-c` is `(a-b)-c` (decision 0016). The other groups mix with no
+operator outside their own group without parentheses: `a&b+c`,
+`a*b<<2` and `a&b|c` are errors (`TAMP-E0202`) whose diagnostic offers
+both groupings as alternative suggestions. Unary operators bind tighter
+than any binary operator, and indexing binds tighter than unary
+operators.
 
 ### 2.2 Canonical form
 
