@@ -1,0 +1,27 @@
+// Multiplicative operators bind tighter than additive ones (decision 0016).
+// stdout: 22
+// stdout: 38
+// stdout: -8
+// stdout: 29
+// stdout: 8
+// stdout: 5
+// stdout: -1
+// stdout: 11
+// stdout: 36
+// stdout: -29
+// stdout: 38
+fn main(){
+  let a=7;let b=5;let c=3;let d=2;let e=1;
+  print(a+b*c);
+  print(a*b+c);
+  print(a-b*c);
+  print(a*b-c*d);
+  print(a+b/c);
+  print(a-b%c);
+  print(a-b-c);
+  print(a*b/c);
+  print(a+b*c*d-e);
+  print(-a*b+c*d);
+  let x=u8(250);let y=u8(10);let z=u8(30);
+  print(x+%y*%z);
+}
