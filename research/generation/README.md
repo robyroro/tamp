@@ -31,7 +31,9 @@ precedence between operator groups) cause errors (H3)?
   system message also holds the language guide
   ([guide_tamp.md](guide_tamp.md)), since models have not seen Tamp: 816
   tokens on the Qwen3 tokenizer (785 on `o200k_base`), against 13 for the
-  other languages. The user message averages 107 tokens.
+  other languages. The revised guide of 2026-12-19 (decision 0016, with a
+  section of common mistakes) makes it 1,023 tokens (985 on
+  `o200k_base`). The user message averages 107 tokens.
 - **Scoring.** [run.py](run.py) takes the first fenced code block of the
   reply, builds and runs it, and compares standard output (line endings
   and trailing spaces normalized) with the expected output. Tamp runs
