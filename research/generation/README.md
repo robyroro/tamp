@@ -1,7 +1,8 @@
-# Generation accuracy, pilot (research question 2)
+# Generation accuracy and repair, pilot (research questions 2 and 3)
 
-Status: pilot on two small local models. It tests the experiment's method
-and gives first numbers; it is too small to answer the question.
+Status: pilot on three small local models, and a first repair run on two
+of them. It tests the experiments' method and gives first numbers; it is
+too small to answer the questions.
 
 ## Question
 
@@ -209,6 +210,128 @@ them for the two stronger models, which makes research question 3
 samples for the two models run once, hosted models, and a guide that
 puts the grouping rule and `let`/`var` up front.
 
+## Repair (research question 3, 2026-12-18)
+
+### Question
+
+When a program fails to build or run, does showing the model what the
+toolchain reported lead it to a correct program? For Tamp, do the JSON
+diagnostics, with byte spans and machine-applicable edits, help more than
+the readable ones?
+
+### Method
+
+[repair.py](repair.py) starts from every Tamp and Rust attempt in the
+pilot results that failed to build or run (`compile_error`,
+`runtime_error`, `timeout`). It continues the same conversation: the
+original prompt and reply, then a message with the toolchain's report,
+asking for the whole corrected program. The new program is scored as
+`run.py` scores it; while it still fails to build or run, the new report
+goes back, up to three rounds. A program that runs and prints a wrong
+answer ends the chain, so the model never sees the expected output.
+
+Conditions:
+
+- **Tamp, human**: `tamp check` with its default, readable diagnostics.
+- **Tamp, json**: `tamp check --diagnostics=json`, with one sentence
+  saying what the offsets and edits mean.
+- **Rust, human**: rustc's readable diagnostics, as a baseline.
+
+A runtime failure is reported the same way in every condition: standard
+error and exit status. Each failed Tamp attempt is repaired once per
+format, with the same seeds (sample number times 100 plus the round), so
+the two Tamp conditions differ only in the report. Programs are built
+under relative names, so the reports hold no paths of this machine.
+
+```
+python -I research/generation/repair.py --from results/2026-12-18-pilot.jsonl --model qwen2.5:7b --context 4096 --max-tokens 1024 --out results/<name>.jsonl
+python -I research/generation/repair.py --from results/2026-12-18-pilot.jsonl --model gemma4-26b-a4b-ctx8k --context 8192 --max-tokens 4096 --reasoning-effort none --out results/<name>.jsonl
+python -I research/generation/summarize_repair.py results/2026-12-18-pilot.jsonl results/<name>.jsonl
+```
+
+The context and token limits above are the ones recorded in the result
+file. Gemma's replies (about 110 completion tokens each) show that it ran
+without thinking, as in the pilot.
+
+### Run
+
+Results: [results/2026-12-18-repair.jsonl](results/2026-12-18-repair.jsonl),
+119 chains, temperature 0.7.
+
+- `qwen2.5:7b`: complete. 49 failed Tamp attempts (each in both formats)
+  and 19 failed Rust attempts.
+- `gemma4-26b-a4b-ctx8k`: incomplete. Only `sum_squares` was run, one of
+  its four failed Tamp attempts. The other three (`fib50`, `isqrt`,
+  `matmul3`) and its two Rust build failures (`triangle_divisors`,
+  `popcount_total`) were not.
+- `qwen3:4b`: not run.
+
+Three `qwen2.5:7b` chains in the JSON condition (`matmul3`, `sundays`,
+`knapsack`) outgrew the 4,096-token context by the third round and ended
+as `context_overflow`. They count as not repaired below.
+
+### Results
+
+Failed programs repaired (cumulative) and how the rest ended:
+
+| model | condition | chains | round 1 | by round 2 | by round 3 | wrong output | still failing |
+|---|---|---|---|---|---|---|---|
+| qwen2.5:7b | Tamp, human | 49 | 18 (36%) | 22 (44%) | 24 (48%) | 1 | 24 |
+| qwen2.5:7b | Tamp, json | 49 | 13 (26%) | 18 (36%) | 18 (36%) | 0 | 31 |
+| qwen2.5:7b | Rust, human | 19 | 5 (26%) | 10 (52%) | 12 (63%) | 3 | 4 |
+| gemma4-26b-a4b-ctx8k | Tamp, human | 1 | 1 | 1 | 1 | 0 | 0 |
+| gemma4-26b-a4b-ctx8k | Tamp, json | 1 | 1 | 1 | 1 | 0 | 0 |
+
+Repaired by round 3, by the first error of the failed program
+(`qwen2.5:7b`):
+
+| condition | grouping only | other compile error | runtime failure |
+|---|---|---|---|
+| Tamp, human | 13/18 | 11/30 | 0/1 |
+| Tamp, json | 9/18 | 9/30 | 0/1 |
+| Rust, human | - | 9/13 | 3/6 |
+
+Correct share of all `qwen2.5:7b` attempts, once repairs are counted:
+
+| condition | first attempt | up to 1 round | up to 3 rounds |
+|---|---|---|---|
+| Tamp, human | 32% (25/78) | 55% (43/78) | 62% (49/78) |
+| Tamp, json | 32% (25/78) | 48% (38/78) | 55% (43/78) |
+| Rust, human | 62% (49/78) | 69% (54/78) | 78% (61/78) |
+
+The pilot table shows Rust at 63% (49/78); 62% here is the same count,
+rounded down by `summarize_repair.py`.
+
+The first report, mean size:
+
+| model | condition | report characters | prompt tokens of the first repair request |
+|---|---|---|---|
+| qwen2.5:7b | Tamp, human | 455 | 1,231 |
+| qwen2.5:7b | Tamp, json | 989 | 1,382 |
+| qwen2.5:7b | Rust, human | 548 | 516 |
+
+### What it shows
+
+- Repair helps Tamp more than Rust in absolute terms: for `qwen2.5:7b`
+  the gap to Rust goes from 30 points on the first attempt to 16 after
+  three rounds with readable diagnostics. Rust still ends ahead.
+- The JSON diagnostics did worse than the readable ones, at every round
+  and for both kinds of compile error, while being about twice as long.
+  Leaving out the three chains that overflowed the context, JSON repairs
+  18 of 46 (39%) against 24 of 49 (49%) for the readable format, so the
+  overflow does not explain the difference. For this model, the format
+  meant for tools did not help the model repair its programs, and H4
+  ([research questions](../README.md)) is not supported.
+- Grouping errors are the easiest to repair from the report (13 of 18
+  with readable diagnostics), as the mechanical repair in the pilot
+  suggested; other compile errors much less so (11 of 30).
+- Gemma's single chain says nothing about the stronger models.
+
+Next: finish the Gemma run and run `qwen3:4b` (with a context large
+enough for its thinking plus three rounds of reports); try a JSON report
+reduced to the message and the suggested edits, to separate format from
+length; more samples.
+
 ## Threats to validity
 
 - Three local models (4B, 7B and 26B parameters, the last a mixture of
@@ -225,3 +348,8 @@ puts the grouping rule and `let`/`var` up front.
   anything else measured here.
 - One attempt per task and language, scored on output only: a program
   that hard-codes the answer scores `correct`.
+- Repair: one chain per failed attempt, and in practice one model, since
+  the Gemma run is incomplete. The JSON reports are longer, so that
+  condition also tests a longer context; with 4,096 tokens three of its
+  chains ran out of room. The JSON note to the model is one sentence; a
+  different explanation of the format could change the result.

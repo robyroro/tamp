@@ -16,6 +16,7 @@ data shows.
    (Pilot on three local models: [generation](generation/README.md).)
 3. **Repair loops.** Do machine-readable diagnostics with alternative
    suggestions reduce the number of compile-fix iterations a model needs?
+   (First repair run, on one local model: [generation](generation/README.md#repair-research-question-3-2026-12-18).)
 4. **Cost of checking.** What do always-on overflow and bounds checks cost
    in native code, measured against the same programs compiled with
    wrapping arithmetic?
@@ -38,7 +39,11 @@ data shows.
   26B), against 63%, 65% and 85% for Rust. Not yet tested on hosted
   models.*
 - H4: JSON diagnostics with edit suggestions reduce repair iterations
-  compared with human-format diagnostics. *Untested.*
+  compared with human-format diagnostics. *Not supported in the first
+  repair run (`qwen2.5:7b`, 49 failed Tamp programs, up to three
+  rounds): JSON diagnostics repaired 18, readable ones 24, at every
+  round fewer with JSON, and the JSON report is about twice as long.
+  Not yet tested on stronger or hosted models.*
 - H5: Always-on overflow checks cost little in typical code. *Mixed
   (benchmark 0): no measurable cost in three of five kernels, 39% and 109%
   in the two most arithmetic-dense ones. Checking narrow types at their own

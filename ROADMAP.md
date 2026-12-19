@@ -23,8 +23,13 @@ Milestones are ordered; each ends with its tests passing in CI.
   done on three local models. Tamp is correct 32%, 58% and 85% of the
   time, Rust 63%, 65% and 85%: the gap closes as the model gets
   stronger. The grouping rule is the most common Tamp error; the
-  compiler's own suggestions repair it. Next: more samples, hosted
-  models, research question 3.
+  compiler's own suggestions repair it. First repair run (research
+  question 3), on qwen2.5:7b: with up to three rounds of diagnostics
+  Tamp rises from 32% to 62%, Rust from 63% to 78%. The JSON
+  diagnostics repair fewer programs than the readable ones (55%
+  against 62%) at twice the length. Next: finish the repair run on
+  Gemma, run it on qwen3:4b, a shorter JSON report, more samples,
+  hosted models.
 - Code generation, guided by benchmark 1 (run 2: Tamp 0.98-1.75 times
   rustc without checks on eight loop programs): loop rotation brought
   `matmul` from 1.75 to 1.23 (run 3, decision 0014); self tail calls as
